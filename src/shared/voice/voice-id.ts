@@ -8,6 +8,7 @@ export interface VoiceId {
 export const voiceIdParser = {
   _providerByIdPrefix: {
     [TtsProvider.KOKORO]: TtsProvider.KOKORO,
+    [TtsProvider.MACOS]: TtsProvider.MACOS,
     [TtsProvider.PIPER]: TtsProvider.PIPER,
   } as Record<string, TtsProvider | undefined>,
   build(params: { name: string; provider: TtsProvider }): string {

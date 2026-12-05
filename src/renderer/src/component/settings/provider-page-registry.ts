@@ -1,4 +1,5 @@
 import { KokoroPage } from '#src/renderer/src/component/settings/kokoro-page'
+import { MacOsPage } from '#src/renderer/src/component/settings/mac-os-page'
 import { PiperPage } from '#src/renderer/src/component/settings/piper-page'
 import { TtsProvider } from '#src/shared/types'
 
@@ -14,4 +15,5 @@ export interface ProviderPage {
 export const PROVIDER_PAGES: Record<TtsProvider, ProviderPage> = {
   [TtsProvider.PIPER]: { component: PiperPage },
   [TtsProvider.KOKORO]: { component: KokoroPage },
+  [TtsProvider.MACOS]: { component: MacOsPage },
 }

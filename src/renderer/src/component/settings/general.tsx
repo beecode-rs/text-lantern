@@ -1,7 +1,6 @@
-import { AppWindow, DatabaseBackup, ShieldCheck, SpellCheck, Volume2 } from 'lucide-react'
+import { AppWindow, DatabaseBackup, ShieldCheck, Volume2 } from 'lucide-react'
 
 import { GeneralTabBackup } from '#src/renderer/src/component/settings/general-tab-backup'
-import { GeneralTabGrammar } from '#src/renderer/src/component/settings/general-tab-grammar'
 import { GeneralTabPermissions } from '#src/renderer/src/component/settings/general-tab-permissions'
 import { GeneralTabSpeech } from '#src/renderer/src/component/settings/general-tab-speech'
 import { GeneralTabWindow } from '#src/renderer/src/component/settings/general-tab-window'
@@ -13,7 +12,6 @@ import { GeneralTab, usePageTabsStore } from '#src/renderer/src/store/page-tabs'
 const TABS: TabItem<GeneralTab>[] = [
   { icon: AppWindow, id: GeneralTab.WINDOW, label: 'Window' },
   { icon: Volume2, id: GeneralTab.SPEECH, label: 'Speech' },
-  { icon: SpellCheck, id: GeneralTab.GRAMMAR, label: 'Grammar' },
   { icon: ShieldCheck, id: GeneralTab.PERMISSIONS, label: 'Permissions' },
   { icon: DatabaseBackup, id: GeneralTab.BACKUP, label: 'Backup' },
 ]
@@ -27,7 +25,7 @@ export function GeneralSettings(): React.JSX.Element {
     <SettingsPage>
       <header>
         <h1 className="text-xl font-semibold">Settings</h1>
-        <p className="text-sm text-text/55 mt-1">Appearance, window behavior, speech, grammar and backups.</p>
+        <p className="text-sm text-text/55 mt-1">Appearance, window behavior, speech and backups.</p>
       </header>
 
       <TabBar tabs={tabs} activeId={activeTab} onChange={setActiveTab} />
@@ -43,9 +41,6 @@ export function GeneralSettings(): React.JSX.Element {
       }
       case GeneralTab.SPEECH: {
         return <GeneralTabSpeech />
-      }
-      case GeneralTab.GRAMMAR: {
-        return <GeneralTabGrammar />
       }
       case GeneralTab.PERMISSIONS: {
         return <GeneralTabPermissions />

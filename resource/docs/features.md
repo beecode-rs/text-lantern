@@ -23,11 +23,18 @@ Each language and each shortcut may be used only once; conflicts are flagged.
 
 Both Cyrillic and Latin Serbian input are supported by the Serbian voice.
 
+**Interchangeable languages.** Serbian, Croatian, Bosnian and Montenegrin
+(`sr`, `hr`, `bs`, `me`) form one group, because they are almost identical. In
+the **Languages** voice menu a voice of any of them is offered for all four:
+a Croatian voice can read Serbian, and the other way round. Auto-detect
+follows the same rule, since it cannot tell these languages apart reliably.
+
 **Auto-detect** (its own shortcut, and the tray's default action) detects the
 language from the selected text (via
 [tinyld](https://github.com/komodojp/tinyld)) and reads it with the matching
-binding's voice; when the detected language has no binding, the default
-(fallback) binding is used — the first binding until you pick another.
+binding's voice. When the detected language has no binding, a binding of an
+interchangeable language is used if there is one, and otherwise the default
+(fallback) binding: the first binding until you pick another.
 
 **Add more voices** (any from
 [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)) in the
@@ -38,7 +45,8 @@ Models section — some natural English options: `en_US-lessac-medium` (default)
 ### Adding custom languages
 
 The list of **recognized languages** shown in the UI can be extended via the
-`languages` environment variable (a JSON array of `{ code, name }` objects).
+`languages` environment variable (a JSON array of `{ code, name }` objects,
+each with an optional `group` for languages that accept each other's voices).
 The full behavior — name overrides, appending, case-normalization, invalid-JSON
 fallbacks — is documented in
 [development.md](development.md#environment-variables). Listing a language does
@@ -65,13 +73,65 @@ Click **Install engine** — the app creates the virtualenv, installs
 engines live in the app's userData folder, never inside the installation, so
 they survive updates.
 
+## macOS system voices (Speak Selection)
+
+On macOS a third voice source sits next to Piper and Kokoro: the voices that
+come with macOS, the same ones the system's **Speak Selection** feature
+(Option+Esc) uses. There is nothing to download. Pick one under
+**Models → macOS**, pair it with its language in **Languages**, and read with
+your shortcut as with any other voice.
+
+The text goes through the same pipeline first: the selection is grabbed, the
+[text cleaner](#the-text-cleaner) runs, and the character cap is applied.
+Only then is the result handed to macOS, which plays it on the system output
+device.
+
+**Supported languages.** macOS ships voices for about 40 languages, which
+makes for a long list. Under **Models → macOS**, **Supported languages**
+limits the macOS voices to the languages you tick. Only those voices are then
+offered in the Models lists and in the Languages voice menu. All languages
+are selected by default. **All languages** restores the full list, and **No
+languages** unticks every language, so no macOS voice is offered until you
+tick a language again. The restriction only hides voices: a binding that
+already uses a macOS voice keeps working, also for a language you untick
+later.
+
+**Play sample.** Every macOS voice has a play button that reads a fixed line
+with that voice: "This is a test for the Mac native voice, <voice name>."
+It plays at your reading-speed setting, appears in the regular Now Playing
+bar (so Stop interrupts it), and never lands in the History.
+
+- The voice marked **system voice** is the one macOS uses for Speak
+  Selection. At `1.0` it reads at the rate set in System Settings →
+  Accessibility → Spoken Content; every other voice uses a default of about
+  180 words per minute. Higher and lower multipliers scale that rate.
+- macOS also lists voices whose data is not downloaded yet. Until they are
+  added under Spoken Content → System Voice → Manage Voices, macOS reads them
+  with the system voice instead.
+- Apple ships no Serbian system voice. Pick the Croatian one for Serbian: the
+  four languages accept each other's voices (see
+  [Voices and languages](#voices-and-languages)).
+- macOS labels its Norwegian voices `nb` (Bokmål) and `nn` (Nynorsk). They are
+  listed under Norwegian, the language the app and the detector use.
+- **Start delay** does not apply, because macOS itself plays the audio.
+- The voices are listed when the app starts and refreshed every 30 seconds,
+  so voices added in System Settings show up without a restart.
+- Backup files do not carry the list of system voices. A binding that uses
+  one needs that voice installed on the Mac the backup is restored to.
+
+Option+Esc itself stays a macOS feature and always reads the raw selection.
+To get the text cleaner involved, use a Text Lantern shortcut instead.
+
 ## Models section
 
 <img src="../screenshots/models-all-voices.png" height="480" alt="Models screen — installed voices" />
 
-Lists installed voices across both engines, filterable by All voices / Piper /
-Kokoro; voices used by a language are marked "in use", and each voice can be
-deleted.
+Lists installed voices across the engines, filterable by All voices / Piper /
+Kokoro / macOS (macOS only); voices used by a language are marked "in use",
+and each downloaded voice can be deleted. The **macOS** filter lists the
+system voices with a **Supported languages** selection and a play button per
+voice; they are managed by macOS, so the app offers no download or delete
+for them.
 
 <img src="../screenshots/models-piper-search.png" height="480" alt="Models screen — Piper search" />
 
@@ -102,7 +162,8 @@ In **Settings → Speech**:
 
 - **Reading-speed multiplier** — `2.0` reads twice as fast, `1.0` is normal,
   `0.5` half speed. It is inverted to Piper's `--length-scale` (`1 / speed`)
-  at the engine. A per-language speed can override the global value.
+  at the engine; for a macOS system voice it scales the voice's words per
+  minute. A per-language speed can override the global value.
 - **Start delay** — lets Bluetooth headphones wake before playback starts.
 - **Loading bleep** — a short sound while the engine prepares the audio.
 - **Text-cleaning toggles** and a **character cap** for very long selections.
@@ -131,6 +192,9 @@ Theme and window behavior — start hidden, close to tray.
 
 Export shortcuts, settings, and the voice list to a JSON file, or restore from
 one — restore re-downloads any missing voices first.
+macOS system voices are not part of the downloadable voice list; a binding
+that uses one is restored only when that voice is installed on the target
+Mac.
 
 ## History
 
@@ -153,3 +217,4 @@ button (the tray icon also reflects the reading state).
 | Reading the selection | ✅ (simulates ⌘C) | ⚠️ reads the clipboard as-is | ⚠️ reads the clipboard as-is |
 | Piper engine (Python) | ✅ | ✅ | best effort (needs `python` on PATH) |
 | Kokoro engine (JavaScript) | ✅ | ✅ | ✅ |
+| macOS system voices (Speak Selection) | ✅ | n/a | n/a |

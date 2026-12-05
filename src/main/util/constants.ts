@@ -4,7 +4,7 @@ import { app } from 'electron'
 
 import packageJson from '#packageJson' with { type: 'json' }
 import { objectUtil } from '#src/main/util/object-util'
-import { LlmProvider, type Settings } from '#src/shared/types'
+import { type Settings } from '#src/shared/types'
 import { DEFAULT_ENGLISH_VOICE_NAME, DEFAULT_SERBIAN_VOICE_NAME } from '#src/shared/voice/default-voice'
 
 export const APP_NAME = 'Text Lantern'
@@ -22,20 +22,13 @@ export const APP_DISPLAY_NAME = appDisplayName()
 export const constant = singletonPattern(() => {
   const serbianVoiceName = DEFAULT_SERBIAN_VOICE_NAME
   const englishVoiceName = DEFAULT_ENGLISH_VOICE_NAME
+  const macOsLanguageCodeAliases: Record<string, string | undefined> = { nb: 'no', nn: 'no' }
   const defaultHistoryEntryLimit = 5
   const currentSettingsSchemaVersion = 4
   const defaultSettings: Settings = {
     autoShortcut: 'CommandOrControl+Shift+R',
     fallbackLang: '',
-    grammarLlmApiKey: '',
-    grammarLlmBaseUrl: '',
-    grammarLlmModel: '',
-    grammarLlmProvider: LlmProvider.ANTHROPIC,
-    grammarPromptEn: '',
-    grammarPromptSr: '',
-    grammarShortcut: 'CommandOrControl+Shift+G',
     historyLimit: defaultHistoryEntryLimit,
-    isGrammarEnabled: true,
     languageBindings: [],
     maxChars: 6000,
     playbackStartDelayMs: 500,
@@ -44,7 +37,6 @@ export const constant = singletonPattern(() => {
     shouldBleepWhileLoadingModel: true,
     shouldCleanText: true,
     shouldCloseToTray: false,
-    shouldFixSerbianDiacritics: true,
     shouldStartHidden: true,
     shouldStripBrackets: false,
     stopShortcut: 'CommandOrControl+Shift+Q',
@@ -56,9 +48,6 @@ export const constant = singletonPattern(() => {
       appIdentifier: packageJson.name,
       currentSchemaVersion: 1,
       defaultFileName: 'text-lantern-config.json',
-    },
-    grammar: {
-      maxTextChars: 12000,
     },
     history: {
       defaultEntryLimit: defaultHistoryEntryLimit,
@@ -74,13 +63,26 @@ export const constant = singletonPattern(() => {
         { path: 'onnx/model_quantized.onnx', sizeBytes: 92361116 },
       ],
     },
-    llm: {
-      bodyExcerptChars: 200,
-      completeTimeoutMs: 30000,
-      listTimeoutMs: 10000,
-    },
     logger: {
       defaultLogLevel: LogLevel.INFO,
+    },
+    macOsSpeech: {
+      defaultRateWpm: 180,
+      defaultsCommandPath: '/usr/bin/defaults',
+      embeddedCommandNeutralizedOpenTag: '[ [',
+      embeddedCommandOpenTag: '[[',
+      languageCodeAliases: macOsLanguageCodeAliases,
+      listVoicesArgs: ['-v', '?'],
+      preferencesArgs: ['export', 'com.apple.speech.voice.prefs', '-'],
+      sayCommandPath: '/usr/bin/say',
+      selectedVoiceCreatorRegex: /<key>SelectedVoiceCreator<\/key>\s*<integer>(\d+)<\/integer>/,
+      selectedVoiceIdRegex: /<key>SelectedVoiceID<\/key>\s*<integer>(\d+)<\/integer>/,
+      selectedVoiceNameRegex: /<key>SelectedVoiceName<\/key>\s*<string>([^<]+)<\/string>/,
+      stderrExcerptChars: 200,
+      voiceListLineRegex: /^(.+?)\s+([a-z]{2,3}_[A-Z0-9]{2,3})\b/,
+      voiceListTtlMs: 30 * 1000,
+      voicePreviewText: 'This is a test for the Mac native voice, {voice}.',
+      voiceRateEntryRegex: /<integer>(\d+)<\/integer>\s*<integer>(\d+)<\/integer>\s*<integer>(\d+)<\/integer>/g,
     },
     macPermissions: {
       accessibilitySettingsUrl:

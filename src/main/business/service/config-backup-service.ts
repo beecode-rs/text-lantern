@@ -1,4 +1,5 @@
 import { singletonPattern } from '@beecode/msh-util/singleton/pattern'
+import { typeUtil } from '@beecode/msh-util/type-util'
 import fs from 'node:fs'
 
 import { settingsDalSingleton } from '#src/main/dal/settings-dal'
@@ -11,14 +12,13 @@ import { logger } from '#src/main/util/logger'
 import {
   type ConfigBackup,
   type LanguageBinding,
-  LlmProvider,
   type Settings,
   type ThemePreference,
   TtsProvider,
 } from '#src/shared/types'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
 
-const VOICE_ID_PATTERN = /^([A-Z]+\/)?[A-Za-z0-9_-]+$/
+const VOICE_ID_PATTERN = /^([A-Z]+\/)?[\p{L}0-9_ ()-]+$/u
 
 type UnknownRecord = Record<string, unknown>
 
@@ -67,19 +67,16 @@ export class ConfigBackupService {
       app: constant().configBackup.appIdentifier,
       exportedAt: Date.now(),
       schemaVersion: constant().configBackup.currentSchemaVersion,
-      settings: this._settingsForBackup({ settings: settingsDalSingleton().get() }),
+      settings: settingsDalSingleton().get(),
       voices: voiceModelDalSingleton()
         .listVoices()
+        .filter((voice) => {
+          return voice.provider !== TtsProvider.MACOS
+        })
         .map((voice) => {
           return voiceIdParser.build({ name: voice.name, provider: voice.provider })
         }),
     }
-  }
-
-  protected _settingsForBackup(params: { settings: Settings }): Omit<Settings, 'grammarLlmApiKey'> {
-    const { grammarLlmApiKey: _omittedApiKey, ...settings } = params.settings
-
-    return settings
   }
 
   protected _readBackupFile(params: { filePath: string }): ParsedBackup {
@@ -194,10 +191,25 @@ export class ConfigBackupService {
 
   protected async _downloadVoice(params: { voiceId: string; onProgress: (p: number) => void }): Promise<void> {
     const parsed = voiceIdParser.parse({ id: params.voiceId })
-    if (parsed.provider === TtsProvider.KOKORO) {
-      await kokoroEngineSingleton().downloadVoice({ onProgress: params.onProgress, voiceId: parsed.name })
-    } else {
-      await piperEngineSingleton().downloadVoice({ name: parsed.name, onProgress: params.onProgress })
+    switch (parsed.provider) {
+      case TtsProvider.KOKORO: {
+        await kokoroEngineSingleton().downloadVoice({ onProgress: params.onProgress, voiceId: parsed.name })
+
+        return
+      }
+      case TtsProvider.MACOS: {
+        throw new Error(
+          `Voice "${params.voiceId}" is a macOS system voice and cannot be downloaded here. On a Mac, install it in System Settings → Accessibility → Spoken Content.`,
+        )
+      }
+      case TtsProvider.PIPER: {
+        await piperEngineSingleton().downloadVoice({ name: parsed.name, onProgress: params.onProgress })
+
+        return
+      }
+      default: {
+        throw typeUtil.exhaustiveError('unsupported TTS provider', parsed.provider)
+      }
     }
   }
 
@@ -223,30 +235,6 @@ export class ConfigBackupService {
     }
     if (this._isString(params.settings.stopShortcut)) {
       patch.stopShortcut = params.settings.stopShortcut
-    }
-    if (this._isString(params.settings.grammarShortcut)) {
-      patch.grammarShortcut = params.settings.grammarShortcut
-    }
-    if (this._isBoolean(params.settings.isGrammarEnabled)) {
-      patch.isGrammarEnabled = params.settings.isGrammarEnabled
-    }
-    if (this._isLlmProvider(params.settings.grammarLlmProvider)) {
-      patch.grammarLlmProvider = params.settings.grammarLlmProvider
-    }
-    if (this._isString(params.settings.grammarLlmBaseUrl)) {
-      patch.grammarLlmBaseUrl = params.settings.grammarLlmBaseUrl
-    }
-    if (this._isString(params.settings.grammarLlmModel)) {
-      patch.grammarLlmModel = params.settings.grammarLlmModel
-    }
-    if (this._isBoolean(params.settings.shouldFixSerbianDiacritics)) {
-      patch.shouldFixSerbianDiacritics = params.settings.shouldFixSerbianDiacritics
-    }
-    if (this._isString(params.settings.grammarPromptEn)) {
-      patch.grammarPromptEn = params.settings.grammarPromptEn
-    }
-    if (this._isString(params.settings.grammarPromptSr)) {
-      patch.grammarPromptSr = params.settings.grammarPromptSr
     }
     if (this._isNumber(params.settings.rate)) {
       patch.rate = this._clampedRate({ rate: params.settings.rate })
@@ -277,6 +265,10 @@ export class ConfigBackupService {
     }
     if (this._isNumber(params.settings.historyLimit)) {
       patch.historyLimit = Math.max(0, Math.floor(params.settings.historyLimit))
+    }
+    const macOsVoiceLanguages = this._stringListFromBackup({ value: params.settings.macOsVoiceLanguages })
+    if (macOsVoiceLanguages !== undefined) {
+      patch.macOsVoiceLanguages = macOsVoiceLanguages
     }
 
     return patch
@@ -351,6 +343,17 @@ export class ConfigBackupService {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
   }
 
+  protected _stringListFromBackup(params: { value: unknown }): string[] | undefined {
+    const { value } = params
+    if (!Array.isArray(value)) {
+      return undefined
+    }
+
+    return value.filter((item): item is string => {
+      return typeof item === 'string'
+    })
+  }
+
   protected _isString(value: unknown): value is string {
     return typeof value === 'string'
   }
@@ -361,10 +364,6 @@ export class ConfigBackupService {
 
   protected _isBoolean(value: unknown): value is boolean {
     return typeof value === 'boolean'
-  }
-
-  protected _isLlmProvider(value: unknown): value is LlmProvider {
-    return value === LlmProvider.ANTHROPIC || value === LlmProvider.OLLAMA
   }
 }
 

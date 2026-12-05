@@ -5,7 +5,11 @@ import { TextService } from '#src/main/business/service/text-service'
 import { historyDalSingleton } from '#src/main/dal/history-dal'
 import { Selection, SelectionPermissionError } from '#src/main/lib/selection'
 import { ttsProviderRegistrySingleton } from '#src/main/lib/tts/provider-registry'
-import type { TtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
+import {
+  type StreamingTtsProviderAdapter,
+  type SystemPlaybackTtsProviderAdapter,
+  type TtsProviderAdapter,
+} from '#src/main/lib/tts/tts-provider'
 import { constant } from '#src/main/util/constants'
 import { langUtil } from '#src/main/util/lang-util'
 import { type Lang, type LanguageBinding, type Settings, TtsState, type TtsStatus } from '#src/shared/types'
@@ -34,6 +38,9 @@ export class TtsService {
       }
       const { provider: voiceProvider } = voiceIdParser.parse({ id: params.voice })
       const provider = ttsProviderRegistrySingleton().providerFor({ provider: voiceProvider })
+      if (this._isSystemPlayback(provider)) {
+        return
+      }
       if (!provider.hasVoiceModelFiles({ voice: params.voice })) {
         return
       }
@@ -97,7 +104,7 @@ export class TtsService {
       const { provider: voiceProvider } = voiceIdParser.parse({ id: voice })
       const provider = ttsProviderRegistrySingleton().providerFor({ provider: voiceProvider })
 
-      if (!provider.hasVoiceModelFiles({ voice })) {
+      if (!this._isSystemPlayback(provider) && !provider.hasVoiceModelFiles({ voice })) {
         this._emitTtsStatus({
           error: `Voice "${voice}" is not downloaded. Open Settings → Models.`,
           state: TtsState.ERROR,
@@ -112,6 +119,18 @@ export class TtsService {
       this._emitTtsStatus({ state: TtsState.SYNTHESIZING, voice })
       if (!params.shouldSkipHistory) {
         historyDalSingleton().add({ text: capped, voice })
+      }
+
+      if (this._isSystemPlayback(provider)) {
+        await this._speakAloud({
+          provider,
+          speed: this._resolveSpeed({ binding, globalRate: params.settings.rate }),
+          text: capped,
+          token,
+          voice,
+        })
+
+        return
       }
 
       let sampleRate: number
@@ -138,6 +157,38 @@ export class TtsService {
         text: capped,
         token,
         voice,
+      })
+    } catch (error) {
+      if (this._runGeneration !== runGeneration) {
+        return
+      }
+      this._emitTtsStatus({ error: this._errorMessage(error), state: TtsState.ERROR })
+    }
+  }
+
+  async previewVoice(params: { settings: Settings; voice: string }): Promise<void> {
+    const runGeneration = await this.stop()
+
+    try {
+      if (this._runGeneration !== runGeneration) {
+        return
+      }
+      const { name, provider: voiceProvider } = voiceIdParser.parse({ id: params.voice })
+      const provider = ttsProviderRegistrySingleton().providerFor({ provider: voiceProvider })
+      if (!this._isSystemPlayback(provider)) {
+        throw new Error(`Voice "${params.voice}" cannot be previewed here. Only macOS voices have a sample preview.`)
+      }
+
+      const token: object = {}
+      this._active = token
+      this._activeProvider = provider
+      this._emitTtsStatus({ state: TtsState.SYNTHESIZING, voice: params.voice })
+      await this._speakAloud({
+        provider,
+        speed: params.settings.rate,
+        text: this._voicePreviewText({ voiceName: name }),
+        token,
+        voice: params.voice,
       })
     } catch (error) {
       if (this._runGeneration !== runGeneration) {
@@ -262,8 +313,52 @@ export class TtsService {
     return this._emitFrames(rest)
   }
 
+  protected _voicePreviewText(params: { voiceName: string }): string {
+    const { voiceName } = params
+
+    return constant().macOsSpeech.voicePreviewText.replace('{voice}', () => {
+      return voiceName
+    })
+  }
+
+  protected _isSystemPlayback(provider: TtsProviderAdapter): provider is SystemPlaybackTtsProviderAdapter {
+    return 'speakAloud' in provider
+  }
+
+  protected async _speakAloud(params: {
+    provider: SystemPlaybackTtsProviderAdapter
+    speed: number
+    text: string
+    token: object
+    voice: string
+  }): Promise<void> {
+    const { provider, speed, text, token, voice } = params
+    const onStarted = (): void => {
+      if (this._active !== token) {
+        return
+      }
+      this._emitTtsStatus({ state: TtsState.READING, voice })
+    }
+
+    try {
+      await provider.speakAloud({ onStarted, speed, text, voice })
+    } catch (error) {
+      if (this._active === token) {
+        this._active = null
+        this._emitTtsStatus({ error: this._errorMessage(error), state: TtsState.ERROR })
+      }
+
+      return
+    }
+    if (this._active !== token) {
+      return
+    }
+    this._active = null
+    this._emitIdle()
+  }
+
   protected async _streamFromServer(params: {
-    provider: TtsProviderAdapter
+    provider: StreamingTtsProviderAdapter
     sampleRate: number
     speed: number
     text: string

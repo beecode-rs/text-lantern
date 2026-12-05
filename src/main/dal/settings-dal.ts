@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
 import { pathUtil } from '#src/main/util/path-util'
-import { type LanguageBinding, LlmProvider, type Settings, TtsProvider } from '#src/shared/types'
+import { type LanguageBinding, type Settings, TtsProvider } from '#src/shared/types'
 import { DEFAULT_ENGLISH_VOICE_NAME, DEFAULT_SERBIAN_VOICE_NAME } from '#src/shared/voice/default-voice'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
 
@@ -185,21 +185,16 @@ export class SettingsDal {
     const stopShortcut = parsed.stopShortcut ?? parsed.shortcuts?.stop ?? defaults.stopShortcut
     const rate = this._migrateLegacyRate({ rate: parsed.rate, schemaVersion: parsed.schemaVersion }) ?? defaults.rate
     const fallbackLang = this._resolveFallbackLang({ defaults, legacyBindings, parsed })
-    const grammarLlmProvider = this._resolveLlmProvider({ defaults, parsed })
 
     return {
       autoShortcut,
       fallbackLang,
-      grammarLlmApiKey: parsed.grammarLlmApiKey ?? defaults.grammarLlmApiKey,
-      grammarLlmBaseUrl: parsed.grammarLlmBaseUrl ?? defaults.grammarLlmBaseUrl,
-      grammarLlmModel: parsed.grammarLlmModel ?? defaults.grammarLlmModel,
-      grammarLlmProvider,
-      grammarPromptEn: parsed.grammarPromptEn ?? defaults.grammarPromptEn,
-      grammarPromptSr: parsed.grammarPromptSr ?? defaults.grammarPromptSr,
-      grammarShortcut: parsed.grammarShortcut ?? defaults.grammarShortcut,
       historyLimit: parsed.historyLimit ?? defaults.historyLimit,
-      isGrammarEnabled: parsed.isGrammarEnabled ?? defaults.isGrammarEnabled,
       languageBindings: bindings,
+      macOsVoiceLanguages: this._resolveMacOsVoiceLanguages({
+        defaults: defaults.macOsVoiceLanguages,
+        raw: parsed.macOsVoiceLanguages,
+      }),
       maxChars: parsed.maxChars ?? defaults.maxChars,
       playbackStartDelayMs: parsed.playbackStartDelayMs ?? defaults.playbackStartDelayMs,
       rate,
@@ -207,12 +202,28 @@ export class SettingsDal {
       shouldBleepWhileLoadingModel: parsed.shouldBleepWhileLoadingModel ?? defaults.shouldBleepWhileLoadingModel,
       shouldCleanText: parsed.shouldCleanText ?? parsed.cleanText ?? defaults.shouldCleanText,
       shouldCloseToTray: parsed.shouldCloseToTray ?? defaults.shouldCloseToTray,
-      shouldFixSerbianDiacritics: parsed.shouldFixSerbianDiacritics ?? defaults.shouldFixSerbianDiacritics,
       shouldStartHidden: parsed.shouldStartHidden ?? parsed.startHidden ?? defaults.shouldStartHidden,
       shouldStripBrackets: parsed.shouldStripBrackets ?? parsed.stripBrackets ?? defaults.shouldStripBrackets,
       stopShortcut,
       theme: parsed.theme ?? defaults.theme,
     }
+  }
+
+  protected _resolveMacOsVoiceLanguages(params: {
+    defaults: string[] | undefined
+    raw: unknown
+  }): string[] | undefined {
+    const { defaults, raw } = params
+    if (raw === undefined) {
+      return undefined
+    }
+    if (!Array.isArray(raw)) {
+      return defaults
+    }
+
+    return raw.filter((code): code is string => {
+      return typeof code === 'string'
+    })
   }
 
   protected _resolveFallbackLang(params: {
@@ -228,21 +239,6 @@ export class SettingsDal {
     }
 
     return params.defaults.fallbackLang
-  }
-
-  protected _resolveLlmProvider(params: {
-    defaults: Settings
-    parsed: Partial<Settings> & LegacySettings
-  }): LlmProvider {
-    if (this._isLlmProvider(params.parsed.grammarLlmProvider)) {
-      return params.parsed.grammarLlmProvider
-    }
-
-    return params.defaults.grammarLlmProvider
-  }
-
-  protected _isLlmProvider(value: unknown): value is LlmProvider {
-    return value === LlmProvider.ANTHROPIC || value === LlmProvider.OLLAMA
   }
 
   protected _persistSettingsToDisk(): void {

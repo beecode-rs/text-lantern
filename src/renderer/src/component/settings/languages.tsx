@@ -10,10 +10,11 @@ import { Slider } from '#src/renderer/src/component/ui/slider'
 import { StarBadge } from '#src/renderer/src/component/ui/star-badge'
 import { Toggle } from '#src/renderer/src/component/ui/toggle'
 import { platformSingleton } from '#src/renderer/src/lib/platform'
+import { voiceLangUtil } from '#src/renderer/src/lib/voice-lang'
 import { useModelsStore } from '#src/renderer/src/store/models'
 import { useSettingsStore } from '#src/renderer/src/store/settings'
 import { languageCatalogSingleton } from '#src/shared/language/language-catalog'
-import type { LanguageBinding, Settings, TtsProvider } from '#src/shared/types'
+import { type LanguageBinding, type Settings, TtsProvider } from '#src/shared/types'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
 import { voiceLabelUtil } from '#src/shared/voice/voice-label'
 
@@ -43,13 +44,16 @@ export function LanguagesSettings(): React.JSX.Element {
     return <></>
   }
 
+  const offeredVoices = voices.filter((voice) => {
+    return voiceLangUtil.isVoiceOffered({ macOsVoiceLanguages: settings.macOsVoiceLanguages, voice })
+  })
+
   const conflictCounts = [
     ...settings.languageBindings.map((b) => {
       return b.shortcut
     }),
     settings.autoShortcut,
     settings.stopShortcut,
-    settings.grammarShortcut,
   ]
     .filter((accel) => {
       return accel !== ''
@@ -113,8 +117,8 @@ export function LanguagesSettings(): React.JSX.Element {
     const usedCodes = settings.languageBindings.map((b) => {
       return b.langCode
     })
-    const langCode = pickUnusedLangCode({ usedCodes, voices })
-    const voice = findVoiceForLangCode({ langCode, voices })
+    const langCode = pickUnusedLangCode({ usedCodes, voices: offeredVoices })
+    const voice = findVoiceForLangCode({ langCode, voices: offeredVoices })
     const newBinding: LanguageBinding = {
       id: crypto.randomUUID(),
       langCode,
@@ -172,20 +176,35 @@ export function LanguagesSettings(): React.JSX.Element {
                 .filter((l) => {
                   return !usedByOthers.includes(l.code)
                 })
-              const rowVoices = [...voices].sort((a, b) => {
-                const aRank = langMatchRank({ lang: a.lang, langCode: binding.langCode })
-                const bRank = langMatchRank({ lang: b.lang, langCode: binding.langCode })
-                if (aRank !== bRank) {
-                  return aRank - bRank
-                }
-                if (a.provider !== b.provider) {
-                  return a.provider.localeCompare(b.provider)
-                }
-
-                return a.name.localeCompare(b.name)
-              })
               const bindingVoiceId = voiceIdParser.parse({ id: binding.voice })
               const selectedVoiceId = voiceIdParser.build(bindingVoiceId)
+              const rowVoices = [...voices]
+                .filter((v) => {
+                  const isBoundVoice = v.provider === bindingVoiceId.provider && v.name === bindingVoiceId.name
+                  if (isBoundVoice) {
+                    return true
+                  }
+                  if (!voiceLangUtil.isVoiceOffered({ macOsVoiceLanguages: settings.macOsVoiceLanguages, voice: v })) {
+                    return false
+                  }
+
+                  return (
+                    v.provider !== TtsProvider.MACOS ||
+                    isMatchingVoiceLanguage({ lang: v.lang, langCode: binding.langCode })
+                  )
+                })
+                .sort((a, b) => {
+                  const aRank = langMatchRank({ lang: a.lang, langCode: binding.langCode })
+                  const bRank = langMatchRank({ lang: b.lang, langCode: binding.langCode })
+                  if (aRank !== bRank) {
+                    return aRank - bRank
+                  }
+                  if (a.provider !== b.provider) {
+                    return a.provider.localeCompare(b.provider)
+                  }
+
+                  return a.name.localeCompare(b.name)
+                })
               const voiceMissing = !voices.some((v) => {
                 return v.provider === bindingVoiceId.provider && v.name === bindingVoiceId.name
               })
@@ -431,18 +450,35 @@ export function LanguagesSettings(): React.JSX.Element {
       return v.lang === params.langCode
     })
     if (matched) {
-      return voiceIdParser.build({ name: matched.name, provider: matched.provider })
+      return toVoiceId(matched)
+    }
+    const interchangeable = params.voices.find((v) => {
+      return languageCatalogSingleton().isSameLanguageGroup({ a: v.lang, b: params.langCode })
+    })
+    if (interchangeable) {
+      return toVoiceId(interchangeable)
     }
     if (params.voices.length === 0) {
       return ''
     }
-    const fallback = params.voices[0]
 
-    return voiceIdParser.build({ name: fallback.name, provider: fallback.provider })
+    return toVoiceId(params.voices[0])
+  }
+
+  function isMatchingVoiceLanguage(params: { lang: string; langCode: string }): boolean {
+    if (params.lang === params.langCode) {
+      return true
+    }
+
+    return languageCatalogSingleton().isSameLanguageGroup({ a: params.lang, b: params.langCode })
+  }
+
+  function toVoiceId(voice: { lang: string; name: string; provider: TtsProvider }): string {
+    return voiceIdParser.build({ name: voice.name, provider: voice.provider })
   }
 
   function langMatchRank(params: { lang: string; langCode: string }): number {
-    if (params.lang === params.langCode) {
+    if (isMatchingVoiceLanguage(params)) {
       return 0
     }
 

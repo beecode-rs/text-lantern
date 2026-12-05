@@ -2,7 +2,7 @@ import { singletonPattern } from '@beecode/msh-util/singleton/pattern'
 import type { KokoroTTS, TextSplitterStream } from 'kokoro-js'
 
 import { kokoroEngineSingleton } from '#src/main/lib/kokoro/engine'
-import type { TtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
+import { type StreamingTtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
 import { pathUtil } from '#src/main/util/path-util'
 import { TtsProvider } from '#src/shared/types'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
@@ -11,7 +11,7 @@ type KokoroModule = { KokoroTTS: typeof KokoroTTS; TextSplitterStream: typeof Te
 type KokoroStream = ReturnType<KokoroTTS['stream']>
 type KokoroVoiceKey = keyof KokoroTTS['voices']
 
-export class KokoroProvider implements TtsProviderAdapter {
+export class KokoroProvider implements StreamingTtsProviderAdapter {
   readonly provider: TtsProvider = TtsProvider.KOKORO
 
   protected _activeWorkPromise: Promise<void> | null = null

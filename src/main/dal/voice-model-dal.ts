@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { settingsDalSingleton } from '#src/main/dal/settings-dal'
 import { kokoroEngineSingleton } from '#src/main/lib/kokoro/engine'
+import { type MacOsVoice, macOsSpeechSingleton } from '#src/main/lib/mac-os/speech'
 import { constant } from '#src/main/util/constants'
 import { langUtil } from '#src/main/util/lang-util'
 import { pathUtil } from '#src/main/util/path-util'
@@ -13,7 +14,7 @@ import { voiceIdParser } from '#src/shared/voice/voice-id'
 
 export class VoiceModelDal {
   listVoices(): Voice[] {
-    return [...this._listPiperVoices(), ...this._listKokoroVoices()]
+    return [...this._listPiperVoices(), ...this._listKokoroVoices(), ...this._listMacOsVoices()]
   }
 
   deleteVoice(params: { name: string }): void {
@@ -112,6 +113,33 @@ export class VoiceModelDal {
       name: params.voiceId,
       provider: TtsProvider.KOKORO,
       sizeBytes: params.sizeBytes,
+    }
+  }
+
+  protected _listMacOsVoices(): Voice[] {
+    const settings = settingsDalSingleton().get()
+
+    return macOsSpeechSingleton()
+      .voices()
+      .map((voice) => {
+        return this._macOsVoiceToVoice({ settings, voice })
+      })
+  }
+
+  protected _macOsVoiceToVoice(params: { settings: Settings; voice: MacOsVoice }): Voice {
+    const voiceId = voiceIdParser.build({ name: params.voice.name, provider: TtsProvider.MACOS })
+
+    return {
+      hasJson: true,
+      isInUse: params.settings.languageBindings.some((binding) => {
+        return binding.voice === voiceId
+      }),
+      isSystemVoice: params.voice.isSystemVoice,
+      lang: params.voice.lang,
+      locale: params.voice.locale,
+      name: params.voice.name,
+      provider: TtsProvider.MACOS,
+      sizeBytes: 0,
     }
   }
 

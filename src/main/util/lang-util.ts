@@ -37,6 +37,14 @@ export const langUtil = {
     if (matched) {
       return matched
     }
+    if (code !== null) {
+      const interchangeable = params.settings.languageBindings.find((binding) => {
+        return languageCatalogSingleton().isSameLanguageGroup({ a: binding.langCode, b: code })
+      })
+      if (interchangeable) {
+        return interchangeable
+      }
+    }
     if (params.lang === 'auto') {
       const fallback = params.settings.languageBindings.find((binding) => {
         return binding.langCode === params.settings.fallbackLang

@@ -87,12 +87,11 @@ installation, so they survive updates.
 ### `languages`
 
 Extends the list of **recognized languages** shown in the UI. The value is a
-JSON array of `{ code, name }` objects:
+JSON array of `{ code, name }` objects, each with an optional `group`:
 
 ```json
 [
-  {"code": "hr", "name": "Croatian"},
-  {"code": "sl", "name": "Slovenian"},
+  {"code": "eu", "name": "Basque"},
   {"code": "en", "name": "American English"}
 ]
 ```
@@ -102,13 +101,17 @@ JSON array of `{ code, name }` objects:
 - **New code** → **appended** to the end of the list. Codes stay unique.
 - Codes are **case-normalized to lowercase**; each entry needs a non-empty
   `code` and `name`, otherwise it is skipped.
+- An entry may carry a **`group`**: languages that share a group accept each
+  other's voices. Built in, `sr`, `hr`, `bs` and `me` share
+  `"serbo-croatian"`. Renaming a built-in language keeps its group unless the
+  entry sets another.
 - If `languages` is **unset or the JSON is invalid**, the built-in list is used
   unchanged (invalid JSON also logs a warning to the console).
 
 Set it inline before launching, or `export` it in your shell:
 
 ```bash
-languages='[{"code":"hr","name":"Croatian"}]' pnpm dev
+languages='[{"code":"eu","name":"Basque"}]' pnpm dev
 ```
 
 The variable is read when the app launches, so for a packaged build set
@@ -116,9 +119,8 @@ The variable is read when the app launches, so for a packaged build set
 
 > **Note:** listing a language does **not** install a voice. Whether a Piper
 > voice exists for a code is resolved at runtime from installed/downloaded
-> voices (the Models section). Add `{"code":"hr","name":"Croatian"}` and
-> Croatian appears in the list, but you still need to download a Croatian voice
-> for it to speak.
+> voices (the Models section). Add `{"code":"eu","name":"Basque"}` and Basque
+> appears in the list, but it still needs a Basque voice to speak.
 
 See [features.md](features.md) for how language bindings, voices, and
 auto-detect work together.

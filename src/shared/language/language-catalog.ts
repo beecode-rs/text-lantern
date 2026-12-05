@@ -26,6 +26,15 @@ export class LanguageCatalog {
     return match?.name ?? params.code
   }
 
+  isSameLanguageGroup(params: { a: string; b: string }): boolean {
+    const group = this._groupOf({ code: params.a })
+    if (group === undefined) {
+      return false
+    }
+
+    return group === this._groupOf({ code: params.b })
+  }
+
   match(params: { limit: number; query: string }): LanguageInfo[] {
     const query = params.query.trim().toLowerCase()
     if (!query) {
@@ -70,6 +79,12 @@ export class LanguageCatalog {
     }
 
     return params.limit
+  }
+
+  protected _groupOf(params: { code: string }): string | undefined {
+    return this._languages.find((language) => {
+      return language.code === params.code
+    })?.group
   }
 
   protected _matchScore(params: { language: LanguageInfo; query: string }): number {
@@ -200,8 +215,20 @@ export class LanguageCatalog {
         return []
       }
 
-      return [{ code, name }]
+      return [{ code, group: this._userLanguageGroup({ record }), name }]
     })
+  }
+
+  protected _userLanguageGroup(params: { record: Record<string, unknown> }): string | undefined {
+    if (typeof params.record.group !== 'string') {
+      return undefined
+    }
+    const group = params.record.group.trim()
+    if (!group) {
+      return undefined
+    }
+
+    return group
   }
 
   protected _mergeLanguages(params: { base: readonly LanguageInfo[]; user: readonly LanguageInfo[] }): LanguageInfo[] {
@@ -210,10 +237,19 @@ export class LanguageCatalog {
       byCode.set(entry.code, entry)
     })
     params.user.forEach((entry) => {
-      byCode.set(entry.code, entry)
+      byCode.set(entry.code, this._mergedLanguage({ base: byCode.get(entry.code), user: entry }))
     })
 
     return [...byCode.values()]
+  }
+
+  protected _mergedLanguage(params: { base: LanguageInfo | undefined; user: LanguageInfo }): LanguageInfo {
+    const { base, user } = params
+    if (base?.group !== undefined && user.group === undefined) {
+      return { ...user, group: base.group }
+    }
+
+    return user
   }
 }
 

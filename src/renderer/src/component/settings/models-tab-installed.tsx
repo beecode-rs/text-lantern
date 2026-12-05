@@ -3,28 +3,39 @@ import { useMemo, useState } from 'react'
 
 import { ConfirmDialog } from '#src/renderer/src/component/ui/confirm-dialog'
 import { ModelCard } from '#src/renderer/src/component/ui/model-card'
+import { voiceLangUtil } from '#src/renderer/src/lib/voice-lang'
 import { useModelsStore } from '#src/renderer/src/store/models'
+import { useSettingsStore } from '#src/renderer/src/store/settings'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
 
 export function ModelsTabInstalled(): React.JSX.Element {
   const { voices, remove } = useModelsStore()
+  const settings = useSettingsStore((s) => {
+    return s.settings
+  })
 
   const [query, setQuery] = useState('')
   const [pendingDeleteVoiceId, setPendingDeleteVoiceId] = useState<string | null>(null)
 
+  const macOsVoiceLanguages = settings?.macOsVoiceLanguages
+  const offeredVoices = useMemo(() => {
+    return voices.filter((voice) => {
+      return voiceLangUtil.isVoiceOffered({ macOsVoiceLanguages, voice })
+    })
+  }, [macOsVoiceLanguages, voices])
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) {
-      return voices
+      return offeredVoices
     }
 
-    return voices.filter((v) => {
+    return offeredVoices.filter((v) => {
       return v.name.toLowerCase().includes(q)
     })
-  }, [voices, query])
+  }, [offeredVoices, query])
 
-  const installedCountLabel = getInstalledCountLabel({ count: voices.length })
-  const voiceList = getVoiceList({ filtered, onRequestDelete: setPendingDeleteVoiceId, voices })
+  const installedCountLabel = getInstalledCountLabel({ count: offeredVoices.length })
+  const voiceList = getVoiceList({ filtered, onRequestDelete: setPendingDeleteVoiceId, voices: offeredVoices })
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { singletonPattern } from '@beecode/msh-util/singleton/pattern'
 
 import { kokoroProviderSingleton } from '#src/main/lib/kokoro/kokoro-provider'
+import { MacOsProvider } from '#src/main/lib/mac-os/mac-os-provider'
 import { piperProviderSingleton } from '#src/main/lib/piper/piper-provider'
 import type { TtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
 import { TtsProvider } from '#src/shared/types'
@@ -8,6 +9,7 @@ import { TtsProvider } from '#src/shared/types'
 export class TtsProviderRegistry {
   protected readonly _providers = new Map<TtsProvider, TtsProviderAdapter>([
     [TtsProvider.KOKORO, kokoroProviderSingleton()],
+    [TtsProvider.MACOS, new MacOsProvider()],
     [TtsProvider.PIPER, piperProviderSingleton()],
   ])
 

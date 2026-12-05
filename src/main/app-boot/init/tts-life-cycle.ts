@@ -2,6 +2,7 @@ import { LifeCycle } from '@beecode/msh-app-boot'
 
 import { ttsServiceSingleton } from '#src/main/business/service/tts-service'
 import { settingsDalSingleton } from '#src/main/dal/settings-dal'
+import { macOsSpeechSingleton } from '#src/main/lib/mac-os/speech'
 import { traySingleton } from '#src/main/lib/tray'
 import { logger } from '#src/main/util/logger'
 import { type TtsProvider, TtsState, type TtsStatus } from '#src/shared/types'
@@ -23,6 +24,7 @@ export class TtsLifeCycle extends LifeCycle {
       )
     }
     ttsServiceSingleton().events.on('status', this._reflectReadingState)
+    void macOsSpeechSingleton().loadVoices()
     void this._prewarmBoundProviders().catch((error: unknown) => {
       logger().warn('tts prewarm failed:', error)
     })

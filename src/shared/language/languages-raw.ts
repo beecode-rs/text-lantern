@@ -1,6 +1,6 @@
 export const LANGUAGES_RAW = [
   { code: 'en', name: 'English' },
-  { code: 'sr', name: 'Serbian' },
+  { code: 'sr', group: 'serbo-croatian', name: 'Serbian' },
   { code: 'af', name: 'Afrikaans' },
   { code: 'am', name: 'Amharic' },
   { code: 'ar', name: 'Arabic' },
@@ -8,9 +8,12 @@ export const LANGUAGES_RAW = [
   { code: 'be', name: 'Belarusian' },
   { code: 'bn', name: 'Bengali' },
   { code: 'ber', name: 'Berber' },
+  { code: 'bs', group: 'serbo-croatian', name: 'Bosnian' },
   { code: 'bg', name: 'Bulgarian' },
   { code: 'my', name: 'Burmese' },
+  { code: 'ca', name: 'Catalan' },
   { code: 'zh', name: 'Chinese' },
+  { code: 'hr', group: 'serbo-croatian', name: 'Croatian' },
   { code: 'cs', name: 'Czech' },
   { code: 'da', name: 'Danish' },
   { code: 'nl', name: 'Dutch' },
@@ -39,7 +42,9 @@ export const LANGUAGES_RAW = [
   { code: 'lv', name: 'Latvian' },
   { code: 'lt', name: 'Lithuanian' },
   { code: 'mk', name: 'Macedonian' },
+  { code: 'ms', name: 'Malay' },
   { code: 'mn', name: 'Mongolian' },
+  { code: 'me', group: 'serbo-croatian', name: 'Montenegrin' },
   { code: 'no', name: 'Norwegian' },
   { code: 'fa', name: 'Persian' },
   { code: 'pl', name: 'Polish' },
@@ -47,6 +52,7 @@ export const LANGUAGES_RAW = [
   { code: 'ro', name: 'Romanian' },
   { code: 'ru', name: 'Russian' },
   { code: 'sk', name: 'Slovak' },
+  { code: 'sl', name: 'Slovenian' },
   { code: 'es', name: 'Spanish' },
   { code: 'sv', name: 'Swedish' },
   { code: 'tl', name: 'Tagalog' },
@@ -68,4 +74,5 @@ export type Language = (typeof LANGUAGES_RAW)[number]['code']
 export interface LanguageInfo {
   code: string
   name: string
+  group?: string
 }

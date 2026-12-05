@@ -24,7 +24,8 @@ neural voices — nothing is sent to a server. It does 4 things:
 - **Reads your selection aloud** — press a language's global shortcut (or
   auto-detect) and the app speaks the selected text.
 - **Speaks many languages** — Serbian and English voices come configured, and
-  any other Piper or Kokoro voice can be added in-app.
+  any other Piper or Kokoro voice can be added in-app. On macOS the system
+  voices behind Speak Selection can be used as well.
 - **Runs fully on-device** — the Piper and Kokoro engines are installed and
   managed by the app itself; your text never leaves the machine.
 - **Keeps your setup** — per-language voice, shortcut, and speed; reading
@@ -62,6 +63,10 @@ The titles link to each feature's section in [resource/docs/features.md](resourc
 - **Voice management** — install the Piper engine, then search the Piper voice
   library, paste a voice file URL, pick favorites, or download Kokoro voices —
   all in-app.
+- **macOS system voices** (macOS only): read with the voices that come with
+  macOS, the same ones Speak Selection (Option+Esc) uses, after the usual
+  text cleaning. Limit them to the languages you care about and play a
+  sample of each voice. Your macOS system voice is marked and keeps its rate.
 - **Speech settings** — reading-speed multiplier, start delay for Bluetooth
   headphones, loading bleep, text-cleaning toggles, and a character cap.
 - **Backup & restore** — export shortcuts, settings, and the voice list to a
@@ -78,6 +83,7 @@ For a deeper look at each feature — settings, edge cases, and how things work 
 Done:
 
 - [x] TTS engines: Piper (Python venv, app-managed) and Kokoro (JavaScript)
+- [x] macOS system voices (the Speak Selection voices) as a third voice source
 - [x] Language bindings with per-language voice, speed, and global shortcut
 - [x] Auto-detect language from the selected text (tinyld)
 - [x] Text cleaner (URLs, markdown, code, citations, brackets)

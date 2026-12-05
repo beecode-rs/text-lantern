@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { api } from '#src/renderer/src/api'
 import { HistoryItem } from '#src/renderer/src/component/settings/history-item'
@@ -7,10 +7,11 @@ import { ConfirmDialog } from '#src/renderer/src/component/ui/confirm-dialog'
 import { Row } from '#src/renderer/src/component/ui/row'
 import { SettingsGroup } from '#src/renderer/src/component/ui/settings-group'
 import { SettingsPage } from '#src/renderer/src/component/ui/settings-page'
+import { voiceLangUtil } from '#src/renderer/src/lib/voice-lang'
 import { useHistoryStore } from '#src/renderer/src/store/history'
+import { useModelsStore } from '#src/renderer/src/store/models'
 import { useSettingsStore } from '#src/renderer/src/store/settings'
 import type { HistoryEntry } from '#src/shared/types'
-import { voiceLabelUtil } from '#src/shared/voice/voice-label'
 
 export function HistorySettings(): React.JSX.Element {
   const settings = useSettingsStore((s) => {
@@ -18,6 +19,12 @@ export function HistorySettings(): React.JSX.Element {
   })
   const update = useSettingsStore((s) => {
     return s.update
+  })
+  const voices = useModelsStore((s) => {
+    return s.voices
+  })
+  const loadVoices = useModelsStore((s) => {
+    return s.load
   })
   const entries = useHistoryStore((s) => {
     return s.entries
@@ -30,12 +37,16 @@ export function HistorySettings(): React.JSX.Element {
   })
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false)
 
+  useEffect(() => {
+    void loadVoices()
+  }, [loadVoices])
+
   if (!settings) {
     return <></>
   }
 
   const onReplay = (entry: HistoryEntry): void => {
-    const lang = voiceLabelUtil.langCode({ id: entry.voice })
+    const lang = voiceLangUtil.resolveLangCode({ id: entry.voice, voices })
     void api.speak(lang, entry.text, { shouldSkipHistory: true })
   }
 

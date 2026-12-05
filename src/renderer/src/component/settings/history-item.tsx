@@ -2,6 +2,8 @@ import { Clock, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { ConfirmDialog } from '#src/renderer/src/component/ui/confirm-dialog'
+import { voiceLangUtil } from '#src/renderer/src/lib/voice-lang'
+import { useModelsStore } from '#src/renderer/src/store/models'
 import { languageCatalogSingleton } from '#src/shared/language/language-catalog'
 import type { HistoryEntry } from '#src/shared/types'
 import { voiceLabelUtil } from '#src/shared/voice/voice-label'
@@ -19,7 +21,10 @@ export function HistoryItem({
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState(false)
   const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState(false)
-  const langCode = voiceLabelUtil.langCode({ id: entry.voice })
+  const voices = useModelsStore((s) => {
+    return s.voices
+  })
+  const langCode = voiceLangUtil.resolveLangCode({ id: entry.voice, voices })
   const langName = languageCatalogSingleton().getDisplayName({ code: langCode })
   const time = new Date(entry.createdAt)
   const isLong = entry.text.length > PREVIEW_CHARS

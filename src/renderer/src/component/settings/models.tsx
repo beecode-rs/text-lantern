@@ -4,6 +4,7 @@ import { ModelsTabInstalled } from '#src/renderer/src/component/settings/models-
 import { PROVIDER_PAGES, type ProviderPageProps } from '#src/renderer/src/component/settings/provider-page-registry'
 import { DownloadRow } from '#src/renderer/src/component/ui/download-row'
 import { SettingsPage } from '#src/renderer/src/component/ui/settings-page'
+import { platformSingleton } from '#src/renderer/src/lib/platform'
 import { useModelsStore } from '#src/renderer/src/store/models'
 import { ModelsProvider, usePageTabsStore } from '#src/renderer/src/store/page-tabs'
 import { TtsProvider } from '#src/shared/types'
@@ -17,9 +18,13 @@ interface RailItem {
 
 const RAIL_ITEMS: RailItem[] = [
   { id: ModelsProvider.ALL, label: 'All voices' },
-  ...(Object.keys(PROVIDER_PAGES) as TtsProvider[]).map((provider) => {
-    return { id: provider, label: TTS_PROVIDER_LABEL[provider] }
-  }),
+  ...(Object.keys(PROVIDER_PAGES) as TtsProvider[])
+    .filter((provider) => {
+      return provider !== TtsProvider.MACOS || platformSingleton().isMac()
+    })
+    .map((provider) => {
+      return { id: provider, label: TTS_PROVIDER_LABEL[provider] }
+    }),
 ]
 
 export function ModelsSettings(): React.JSX.Element {

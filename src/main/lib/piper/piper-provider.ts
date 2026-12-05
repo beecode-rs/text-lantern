@@ -3,12 +3,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { piperServerSingleton } from '#src/main/lib/piper/server'
-import type { TtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
+import { type StreamingTtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
 import { pathUtil } from '#src/main/util/path-util'
 import { TtsProvider } from '#src/shared/types'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
 
-export class PiperProvider implements TtsProviderAdapter {
+export class PiperProvider implements StreamingTtsProviderAdapter {
   readonly provider: TtsProvider = TtsProvider.PIPER
 
   hasVoiceModelFiles(params: { voice: string }): boolean {

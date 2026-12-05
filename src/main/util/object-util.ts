@@ -3,7 +3,7 @@ export const objectUtil = {
     const seen = new WeakMap<object, unknown>()
 
     const freeze = (current: unknown): unknown => {
-      if (typeof current !== 'object' || current === null) {
+      if (typeof current !== 'object' || current === null || current instanceof RegExp) {
         return current
       }
       const cached = seen.get(current)
