@@ -118,7 +118,7 @@ export class TtsService {
       this._activeProvider = provider
       this._emitTtsStatus({ state: TtsState.SYNTHESIZING, voice })
       if (!params.shouldSkipHistory) {
-        historyDalSingleton().add({ text: capped, voice })
+        historyDalSingleton().add({ text: rawText, voice })
       }
 
       if (this._isSystemPlayback(provider)) {

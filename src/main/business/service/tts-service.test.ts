@@ -1,18 +1,31 @@
 // Supplements: no tts-service.contract.yaml exists for this module on purpose.
-// Covers: the TtsService branch for providers that play audio themselves (the macOS provider): the text is cleaned
-// and capped as for every provider, the status moves LISTENING, SYNTHESIZING, READING, IDLE; Stop cancels the
-// provider and ignores callbacks that arrive late; failures surface as ERROR; prewarming skips such providers; and
-// the streaming path keeps reporting a missing voice model. This is a Vitest fallback because contract yaml cannot
-// express it: tts-service transitively imports `electron` (`#src/main/util/constants` reads `app.isPackaged` during
-// module evaluation, `#src/main/lib/selection` imports clipboard/systemPreferences), and contract mocks intercept
-// unit calls, not module-load property reads on an npm package. The provider registry is replaced with fakes.
+// Covers: the TtsService branch for providers that play audio itself (the macOS provider): the text is cleaned and
+// capped as for every provider, the status moves LISTENING, SYNTHESIZING, READING, IDLE; Stop cancels the provider
+// and ignores callbacks that arrive late; failures surface as ERROR; prewarming skips such providers; the streaming
+// path keeps reporting a missing voice model. The History receives the text as it was read, never the cleaned one,
+// and a replayed entry is cleaned and capped again. This is a Vitest fallback because contract yaml cannot express
+// it: tts-service transitively imports `electron` (`#src/main/util/constants` reads `app.isPackaged` during module
+// evaluation, `#src/main/lib/selection` imports clipboard/systemPreferences), and contract mocks intercept unit
+// calls, not module-load property reads on an npm package. The provider registry and the History storage are
+// replaced with fakes.
 import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { TtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
-import { type LanguageBinding, type Settings, TtsProvider, TtsState, type TtsStatus } from '#src/shared/types'
+import {
+  type HistoryEntry,
+  type LanguageBinding,
+  type Settings,
+  TtsProvider,
+  TtsState,
+  type TtsStatus,
+} from '#src/shared/types'
 
 const registryMock = vi.hoisted(() => {
   return { providerFor: vi.fn() }
+})
+
+const historyMock = vi.hoisted(() => {
+  return { add: vi.fn<(params: { text: string; voice: string }) => HistoryEntry[]>() }
 })
 
 vi.mock('electron', () => ({
@@ -27,6 +40,10 @@ vi.mock('electron', () => ({
 
 vi.mock('#src/main/lib/tts/provider-registry', () => {
   return { ttsProviderRegistrySingleton: () => registryMock }
+})
+
+vi.mock('#src/main/dal/history-dal', () => {
+  return { historyDalSingleton: () => historyMock }
 })
 
 const { TtsService } = await import('#src/main/business/service/tts-service')
@@ -292,6 +309,61 @@ describe('TtsService.speak with a provider that plays audio itself', () => {
     expect(statesOf(statuses)).toEqual([TtsState.IDLE, TtsState.LISTENING, TtsState.SYNTHESIZING, TtsState.IDLE])
 
     void speaking
+  })
+})
+
+describe('TtsService.speak history', () => {
+  let provider: FakeSystemPlaybackProvider
+
+  let service: TtsServiceInstance
+
+  beforeEach(() => {
+    provider = createSystemPlaybackProvider((): Promise<void> => Promise.resolve())
+    registryMock.providerFor.mockReturnValue(provider)
+    service = new TtsService()
+  })
+
+  it('records the text as it was read, while the voice receives the cleaned and capped one', async () => {
+    await service.speak({
+      lang: 'en',
+      settings: createSettings({ maxChars: 4 }),
+      text: 'Read [this](https://example.com) now.',
+    })
+
+    expect(historyMock.add).toHaveBeenCalledTimes(1)
+    expect(historyMock.add).toHaveBeenCalledWith({
+      text: 'Read [this](https://example.com) now.',
+      voice: 'MACOS/Samantha',
+    })
+    expect(provider.speakAloud).toHaveBeenCalledWith(expect.objectContaining({ text: 'Read …' }))
+  })
+
+  it('cleans and caps a replayed entry the same way as the original reading, without recording it again', async () => {
+    const settings = createSettings({ maxChars: 4 })
+    const originalText = 'Read [this](https://example.com) now.'
+
+    await service.speak({ lang: 'en', settings, text: originalText })
+    expect(historyMock.add).toHaveBeenCalledWith({ text: originalText, voice: 'MACOS/Samantha' })
+    const recorded = historyMock.add.mock.calls[0]?.[0]
+    await service.speak({ lang: 'en', settings, shouldSkipHistory: true, text: recorded?.text })
+
+    expect(historyMock.add).toHaveBeenCalledTimes(1)
+    expect(provider.speakAloud).toHaveBeenNthCalledWith(1, expect.objectContaining({ text: 'Read …' }))
+    expect(provider.speakAloud).toHaveBeenNthCalledWith(2, expect.objectContaining({ text: 'Read …' }))
+  })
+
+  it('does not record a reading that skips the history', async () => {
+    await service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true, text: 'Hello.' })
+
+    expect(historyMock.add).not.toHaveBeenCalled()
+    expect(provider.speakAloud).toHaveBeenCalledWith(expect.objectContaining({ text: 'Hello.' }))
+  })
+
+  it('does not record a reading when the cleaner leaves no text', async () => {
+    await service.speak({ lang: 'en', settings: createSettings(), text: 'https://example.com' })
+
+    expect(historyMock.add).not.toHaveBeenCalled()
+    expect(provider.speakAloud).not.toHaveBeenCalled()
   })
 })
 

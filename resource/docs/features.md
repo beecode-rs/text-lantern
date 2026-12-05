@@ -203,6 +203,12 @@ Mac.
 Recent readings with replay, per-item delete, and a retention limit that caps
 how many entries are kept.
 
+An entry keeps the text as it was copied, before the
+[text cleaner](#the-text-cleaner) and the character cap run, so the History
+shows the original. **Replay** sends that original through the same cleaning
+and cap again, with the settings current at that moment and the voice now
+bound to the entry's language, and it does not add a second entry.
+
 ## Test & Now Playing
 
 The **Test** screen lets you audition voices before binding them. While
