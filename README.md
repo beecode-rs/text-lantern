@@ -168,7 +168,9 @@ Node 22 is pinned in `.nvmrc` (`nvm use` or `fnm use` before installing). The fu
 2. On macOS, grant the app **Accessibility** permission (System Settings →
    Privacy & Security → Accessibility) so it can read your selection. The app
    sends a Cmd+C to copy the selected text; the clipboard is saved and
-   restored around the grab, so your clipboard isn't disturbed.
+   restored around the grab, so your clipboard isn't disturbed. Apps that copy
+   the selection by themselves, such as Tmux Companion, are read from what is
+   already on the clipboard.
 3. Open the **Models** section and click **Install engine** — the app creates
    its private virtualenv, installs `piper-tts`, and downloads the default
    Serbian + English voices (you only need `python3` 3.9+ on your machine; the

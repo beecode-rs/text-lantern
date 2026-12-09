@@ -154,6 +154,17 @@ Reading works by sending a Cmd+C (macOS) to copy the selected text; the
 clipboard is saved and restored around the grab, so your clipboard isn't
 disturbed.
 
+A few apps copy the selection by themselves and leave Cmd+C with nothing to
+do. [Tmux Companion](https://github.com/beecode-rs/tmux-companion) is one of
+them: releasing the mouse already puts the selected text on the clipboard, and
+the terminal has no selection of its own for Cmd+C to copy. For such apps
+(`textSelection.selfCopyingApp` in `src/main/util/constants.ts`), Text Lantern
+still sends Cmd+C but waits only a fraction of its usual second; when the
+clipboard did not change by then, it reads the text that was already on the
+clipboard. Reading from these apps therefore starts a little later than from
+other apps, and pressing the shortcut there with nothing selected reads
+whatever was copied last.
+
 ## Speech settings
 
 <img src="../screenshots/settings-spleech.png" height="480" alt="Speech settings" />
@@ -220,7 +231,7 @@ button (the tray icon also reflects the reading state).
 | | macOS | Linux | Windows |
 |---|---|---|---|
 | Installers | universal dmg | AppImage, deb | NSIS setup exe |
-| Reading the selection | ✅ (simulates ⌘C) | ⚠️ reads the clipboard as-is | ⚠️ reads the clipboard as-is |
+| Reading the selection | ✅ (simulates ⌘C; apps that copy by themselves, e.g. Tmux Companion, are read from the clipboard) | ⚠️ reads the clipboard as-is | ⚠️ reads the clipboard as-is |
 | Piper engine (Python) | ✅ | ✅ | best effort (needs `python` on PATH) |
 | Kokoro engine (JavaScript) | ✅ | ✅ | ✅ |
 | macOS system voices (Speak Selection) | ✅ | n/a | n/a |

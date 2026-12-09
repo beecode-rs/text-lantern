@@ -123,6 +123,10 @@ export const constant = singletonPattern(() => {
       copyPollStepMs: 10,
       copyTimeoutMs: 1000,
       permissionDeniedMarkers: ['-1743', 'not authorized', 'assistive', 'apple events', 'not allowed'],
+      selfCopyingApp: {
+        bundleIds: ['com.tmux-companion.app'],
+        copyTimeoutMs: 300,
+      },
     },
     tts: {
       audioFrameBytes: 4096,
