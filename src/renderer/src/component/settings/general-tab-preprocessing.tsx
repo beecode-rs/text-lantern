@@ -2,11 +2,10 @@ import { PreprocessingPreview } from '#src/renderer/src/component/preprocessing/
 import { PreprocessingStrategyList } from '#src/renderer/src/component/preprocessing/preprocessing-strategy-list'
 import { Row } from '#src/renderer/src/component/ui/row'
 import { SettingsGroup } from '#src/renderer/src/component/ui/settings-group'
-import { SettingsPage } from '#src/renderer/src/component/ui/settings-page'
 import { Toggle } from '#src/renderer/src/component/ui/toggle'
 import { useSettingsStore } from '#src/renderer/src/store/settings'
 
-export function PreprocessingSettings(): React.JSX.Element {
+export function GeneralTabPreprocessing(): React.JSX.Element {
   const settings = useSettingsStore((state) => {
     return state.settings
   })
@@ -19,13 +18,11 @@ export function PreprocessingSettings(): React.JSX.Element {
   }
 
   return (
-    <SettingsPage>
-      <header>
-        <h1 className="text-xl font-semibold">Preprocessing</h1>
-        <p className="text-sm text-text/55 mt-1">Runs on the selected text right before it is read, in this order.</p>
-      </header>
-
-      <SettingsGroup title="Master switch">
+    <>
+      <SettingsGroup
+        title="Master switch"
+        description="Runs on the selected text right before it is read, in this order."
+      >
         <Row
           title="Preprocess text before reading"
           description="Off: the selection is read exactly as copied. The switches below are kept."
@@ -43,6 +40,6 @@ export function PreprocessingSettings(): React.JSX.Element {
       <PreprocessingStrategyList />
 
       <PreprocessingPreview />
-    </SettingsPage>
+    </>
   )
 }

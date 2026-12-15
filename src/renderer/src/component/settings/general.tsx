@@ -1,7 +1,8 @@
-import { AppWindow, DatabaseBackup, ShieldCheck, Volume2 } from 'lucide-react'
+import { AppWindow, DatabaseBackup, Eraser, ShieldCheck, Volume2 } from 'lucide-react'
 
 import { GeneralTabBackup } from '#src/renderer/src/component/settings/general-tab-backup'
 import { GeneralTabPermissions } from '#src/renderer/src/component/settings/general-tab-permissions'
+import { GeneralTabPreprocessing } from '#src/renderer/src/component/settings/general-tab-preprocessing'
 import { GeneralTabSpeech } from '#src/renderer/src/component/settings/general-tab-speech'
 import { GeneralTabWindow } from '#src/renderer/src/component/settings/general-tab-window'
 import { SettingsPage } from '#src/renderer/src/component/ui/settings-page'
@@ -12,6 +13,7 @@ import { GeneralTab, usePageTabsStore } from '#src/renderer/src/store/page-tabs'
 const TABS: TabItem<GeneralTab>[] = [
   { icon: AppWindow, id: GeneralTab.WINDOW, label: 'Window' },
   { icon: Volume2, id: GeneralTab.SPEECH, label: 'Speech' },
+  { icon: Eraser, id: GeneralTab.PREPROCESSING, label: 'Preprocessing' },
   { icon: ShieldCheck, id: GeneralTab.PERMISSIONS, label: 'Permissions' },
   { icon: DatabaseBackup, id: GeneralTab.BACKUP, label: 'Backup' },
 ]
@@ -25,7 +27,7 @@ export function GeneralSettings(): React.JSX.Element {
     <SettingsPage>
       <header>
         <h1 className="text-xl font-semibold">Settings</h1>
-        <p className="text-sm text-text/55 mt-1">Appearance, window behavior, speech and backups.</p>
+        <p className="text-sm text-text/55 mt-1">Appearance, window behavior, speech, preprocessing and backups.</p>
       </header>
 
       <TabBar tabs={tabs} activeId={activeTab} onChange={setActiveTab} />
@@ -41,6 +43,9 @@ export function GeneralSettings(): React.JSX.Element {
       }
       case GeneralTab.SPEECH: {
         return <GeneralTabSpeech />
+      }
+      case GeneralTab.PREPROCESSING: {
+        return <GeneralTabPreprocessing />
       }
       case GeneralTab.PERMISSIONS: {
         return <GeneralTabPermissions />

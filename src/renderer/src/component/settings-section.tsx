@@ -1,4 +1,3 @@
-import { PreprocessingSettings } from '#src/renderer/src/component/preprocessing/preprocessing'
 import { AboutSettings } from '#src/renderer/src/component/settings/about'
 import { GeneralSettings } from '#src/renderer/src/component/settings/general'
 import { HistorySettings } from '#src/renderer/src/component/settings/history'
@@ -11,9 +10,6 @@ export function SettingsSection({ active }: { active: Section }): React.JSX.Elem
   switch (active) {
     case 'general':
       return <GeneralSettings />
-    case 'preprocessing': {
-      return <PreprocessingSettings />
-    }
     case 'models':
       return <ModelsSettings />
     case 'languages':

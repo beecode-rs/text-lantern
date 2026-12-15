@@ -5,6 +5,7 @@ import { TtsProvider } from '#src/shared/types'
 export enum GeneralTab {
   BACKUP = 'BACKUP',
   PERMISSIONS = 'PERMISSIONS',
+  PREPROCESSING = 'PREPROCESSING',
   SPEECH = 'SPEECH',
   WINDOW = 'WINDOW',
 }

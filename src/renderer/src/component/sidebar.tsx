@@ -1,13 +1,12 @@
-import { Cpu, Eraser, History, Info, Languages, Settings, Volume2 } from 'lucide-react'
+import { Cpu, History, Info, Languages, Settings, Volume2 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
 import iconUrl from '#src/renderer/src/asset/icon.png'
 
-export type Section = 'general' | 'preprocessing' | 'models' | 'languages' | 'test' | 'history' | 'about'
+export type Section = 'general' | 'models' | 'languages' | 'test' | 'history' | 'about'
 
 const ITEMS: { id: Section; label: string; icon: ComponentType<{ size?: number | string }> }[] = [
   { icon: Settings, id: 'general', label: 'Settings' },
-  { icon: Eraser, id: 'preprocessing', label: 'Preprocessing' },
   { icon: Cpu, id: 'models', label: 'Models' },
   { icon: Languages, id: 'languages', label: 'Languages' },
   { icon: Volume2, id: 'test', label: 'Test' },

@@ -187,14 +187,15 @@ In **Settings → Speech**:
   minute. A per-language speed can override the global value.
 - **Loading bleep** — a short sound while the engine prepares the audio.
 
-The text-cleaning steps and the character cap have their own screen: see
+The text-cleaning steps and the character cap have their own tab: see
 [Preprocessing](#preprocessing).
 
 ## Preprocessing
 
 Before speaking, the selected text is prepared in up to 18 ordered steps,
-each with a switch of its own. The **Preprocessing** screen (its own entry in
-the sidebar, right after Settings) lists them in the order they run:
+each with a switch of its own. The **Preprocessing** tab of **Settings**
+(**Settings → Preprocessing**, right after **Speech**) lists them in the order
+they run:
 
 1. **Speak tags**: reads a tag such as `<some-tag>` as "tag some-tag" and
    drops its attributes
@@ -253,7 +254,7 @@ remains after the other 17 steps. The language of the binding counts, not
 that of the voice: a Croatian voice bound to Serbian formats for Serbian,
 and the English shortcut formats for English whatever the text.
 
-**Preview.** Under **Preview** on the same screen, pick a language
+**Preview.** Under **Preview** on the same tab, pick a language
 (Auto-detect or any language with a binding; its voice does not need to be
 downloaded), paste text and press **Test text cleanup**. The result is what
 a reading would speak with the switches as they are set right now. It comes
