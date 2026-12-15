@@ -3,29 +3,46 @@ module: ./_strip-images.ts
 subjectType: class
 constructor:
   terms:
-    - params: []
-      result: {}
+    - params: [{ shouldKeepAltText: true }]
+      result: { _shouldKeepAltText: true }
+    - params: [{ shouldKeepAltText: false }]
+      result: { _shouldKeepAltText: false }
 methods:
   process:
     terms:
-      - constructorParams: []
+      - constructorParams: [{ shouldKeepAltText: true }]
         params: [{ text: '' }]
         result: ''
-      - constructorParams: []
+      - constructorParams: [{ shouldKeepAltText: true }]
         params: [{ text: '![alt](img.png)' }]
-        result: ''
-      - constructorParams: []
-        params: [{ text: 'a ![alt](img.png) b' }]
-        result: 'a  b'
-      - constructorParams: []
+        result: 'alt'
+      - constructorParams: [{ shouldKeepAltText: true }]
+        params: [{ text: 'The ![chart](chart.png) shows the trend' }]
+        result: 'The chart shows the trend'
+      - constructorParams: [{ shouldKeepAltText: true }]
         params: [{ text: '![a](x) ![b](y)' }]
-        result: ' '
-      - constructorParams: []
+        result: 'a b'
+      - constructorParams: [{ shouldKeepAltText: true }]
         params: [{ text: '![](u)' }]
         result: ''
-      - constructorParams: []
+      - constructorParams: [{ shouldKeepAltText: true }]
         params: [{ text: '![ alone' }]
         result: '![ alone'
-      - constructorParams: []
+      - constructorParams: [{ shouldKeepAltText: true }]
+        params: [{ text: '[not image](u)' }]
+        result: '[not image](u)'
+      - constructorParams: [{ shouldKeepAltText: true }]
+        params: [{ text: '[![build](badge.svg)](https://ci)' }]
+        result: '[build](https://ci)'
+      - constructorParams: [{ shouldKeepAltText: false }]
+        params: [{ text: '![alt](img.png)' }]
+        result: ''
+      - constructorParams: [{ shouldKeepAltText: false }]
+        params: [{ text: 'a ![alt](img.png) b' }]
+        result: 'a  b'
+      - constructorParams: [{ shouldKeepAltText: false }]
+        params: [{ text: '![a](x) ![b](y)' }]
+        result: ' '
+      - constructorParams: [{ shouldKeepAltText: false }]
         params: [{ text: '[not image](u)' }]
         result: '[not image](u)'

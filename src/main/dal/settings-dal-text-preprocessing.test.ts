@@ -10,7 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
-import { type Settings, TextPreprocessingStrategy } from '#src/shared/types'
+import { BracketType, type Settings, TextPreprocessingStrategy } from '#src/shared/types'
 
 const appMock = vi.hoisted(() => {
   return { getPath: vi.fn((): string => '/tmp/text-lantern-test') }
@@ -70,7 +70,7 @@ describe('SettingsDal._buildSettings text preprocessing migration', () => {
     const { isEnabledByStrategy } = textPreprocessing
 
     expect(isEnabledByStrategy[TextPreprocessingStrategy.STRIP_TAGS]).toBe(false)
-    expect(isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URLS]).toBe(false)
+    expect(isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URL_PREFIXES]).toBe(false)
     expect(isEnabledByStrategy[TextPreprocessingStrategy.TIDY_WHITESPACE]).toBe(false)
     expect(isEnabledByStrategy[TextPreprocessingStrategy.STRIP_BRACKET_CONTENT]).toBe(false)
     expect(isEnabledByStrategy[TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS]).toBe(false)
@@ -106,6 +106,16 @@ describe('SettingsDal._buildSettings text preprocessing migration', () => {
     expect(textPreprocessing.isEnabled).toBe(true)
     expect(textPreprocessing.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_TAGS]).toBe(true)
     expect(textPreprocessing.maxChars).toBe(6000)
+    expect(textPreprocessing.droppedBracketTypes).toEqual([BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY])
+  })
+
+  it('keeps the bracket types a v5 object stores and drops the unknown ones', () => {
+    const { textPreprocessing } = buildFrom({
+      textPreprocessing: { droppedBracketTypes: ['ANGLE', 'NOPE', 'ROUND'], strippedBracketTypes: [] },
+    })
+
+    expect(textPreprocessing.droppedBracketTypes).toEqual([BracketType.ROUND, BracketType.ANGLE])
+    expect(textPreprocessing.strippedBracketTypes).toEqual([])
   })
 })
 
@@ -115,7 +125,13 @@ describe('SettingsDal text preprocessing on disk', () => {
       const dal = new SettingsDal()
       dal.init()
       dal.update({
-        patch: { textPreprocessing: { isEnabledByStrategy: { STRIP_URLS: false }, maxChars: 99 } as never },
+        patch: {
+          textPreprocessing: {
+            droppedBracketTypes: ['ANGLE'],
+            isEnabledByStrategy: { STRIP_URL_PREFIXES: false },
+            maxChars: 99,
+          } as never,
+        },
       })
       const before = dal.get().textPreprocessing
 
@@ -123,8 +139,10 @@ describe('SettingsDal text preprocessing on disk', () => {
       const after = dal.get().textPreprocessing
 
       expect(after.isEnabledByStrategy[TextPreprocessingStrategy.SPEAK_TAGS]).toBe(true)
-      expect(after.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URLS]).toBe(false)
+      expect(after.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URL_PREFIXES]).toBe(false)
       expect(after.maxChars).toBe(99)
+      expect(after.droppedBracketTypes).toEqual([BracketType.ANGLE])
+      expect(after.strippedBracketTypes).toEqual(before.strippedBracketTypes)
       expect(after.isEnabled).toBe(before.isEnabled)
       expect(after.longPathSegmentKeepCount).toBe(before.longPathSegmentKeepCount)
       expect({

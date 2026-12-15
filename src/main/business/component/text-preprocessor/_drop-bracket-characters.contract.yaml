@@ -3,26 +3,51 @@ module: ./_drop-bracket-characters.ts
 subjectType: class
 constructor:
   terms:
-    - params: []
-      result: {}
+    - params:
+        - bracketPairs: [{ close: '>', open: '<' }]
+      result: { _bracketPairs: [{ close: '>', open: '<' }] }
 methods:
   process:
     terms:
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: &roundSquareCurly
+              - { close: ')', open: '(' }
+              - { close: ']', open: '[' }
+              - { close: '}', open: '{' }
         params: [{ text: '' }]
         result: ''
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: '(b)' }]
         result: 'b'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: 'a (b) [c] {d}' }]
         result: 'a b c d'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: 'A [note] stays' }]
         result: 'A note stays'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: 'no brackets' }]
         result: 'no brackets'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: '((' }]
         result: ''
+      - constructorParams: [{ bracketPairs: [] }]
+        params: [{ text: 'a (b) [c] {d}' }]
+        result: 'a (b) [c] {d}'
+      - constructorParams: [{ bracketPairs: [{ close: '>', open: '<' }] }]
+        params: [{ text: 'a <b> (c) d' }]
+        result: 'a b (c) d'
+      - constructorParams:
+          - bracketPairs:
+              - { close: ']', open: '[' }
+              - { close: '>', open: '<' }
+        params: [{ text: 'a (b) [c] {d} <e>' }]
+        result: 'a (b) c {d} e'
+      - constructorParams: [{ bracketPairs: [{ close: '>', open: '<' }] }]
+        params: [{ text: 'x <3 y' }]
+        result: 'x 3 y'

@@ -12,6 +12,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  BracketType,
   type Settings,
   type TextPreprocessing,
   type Voice,
@@ -92,6 +93,7 @@ const patchFrom = (settings: Record<string, unknown>): Partial<Settings> => {
 }
 
 const FLIPPED_TEXT_PREPROCESSING: TextPreprocessing = {
+  droppedBracketTypes: [BracketType.ANGLE],
   isEnabled: false,
   isEnabledByStrategy: {
     [TextPreprocessingStrategy.CAP_CHARACTERS]: false,
@@ -109,13 +111,15 @@ const FLIPPED_TEXT_PREPROCESSING: TextPreprocessing = {
     [TextPreprocessingStrategy.STRIP_INLINE_CODE]: false,
     [TextPreprocessingStrategy.STRIP_LIST_MARKERS]: false,
     [TextPreprocessingStrategy.STRIP_TAGS]: false,
-    [TextPreprocessingStrategy.STRIP_URLS]: false,
+    [TextPreprocessingStrategy.STRIP_URL_PREFIXES]: false,
     [TextPreprocessingStrategy.TERMINATE_LINES]: false,
     [TextPreprocessingStrategy.TIDY_WHITESPACE]: false,
     [TextPreprocessingStrategy.UNWRAP_LINKS]: false,
   },
   longPathSegmentKeepCount: 4,
   maxChars: 1234,
+  shouldKeepImageAltText: false,
+  strippedBracketTypes: [BracketType.SQUARE, BracketType.CURLY, BracketType.ANGLE],
 }
 
 describe('ConfigBackupService voice id validation', () => {
@@ -252,10 +256,12 @@ describe('ConfigBackupService text preprocessing', () => {
   it('falls back to the defaults for wrong types in a v2 backup', () => {
     const patch = patchFrom({
       textPreprocessing: {
+        droppedBracketTypes: 'all',
         isEnabled: 'yes',
         isEnabledByStrategy: { STRIP_TAGS: 'no' },
         longPathSegmentKeepCount: 'two',
         maxChars: 'many',
+        strippedBracketTypes: ['NOPE', 3],
       },
     })
 
@@ -273,7 +279,7 @@ describe('ConfigBackupService text preprocessing', () => {
 
     expect(textPreprocessing?.isEnabled).toBe(true)
     expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_TAGS]).toBe(false)
-    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URLS]).toBe(false)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URL_PREFIXES]).toBe(false)
     expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.TIDY_WHITESPACE]).toBe(false)
     expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_BRACKET_CONTENT]).toBe(false)
     expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS]).toBe(false)

@@ -14,6 +14,7 @@
 import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  BracketType,
   type HistoryEntry,
   type LanguageBinding,
   MacPermission,
@@ -150,6 +151,7 @@ const createSettings = (
     shouldStartHidden: true,
     stopShortcut: '',
     textPreprocessing: {
+      droppedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
       isEnabled: true,
       isEnabledByStrategy: {
         CAP_CHARACTERS: true,
@@ -167,13 +169,15 @@ const createSettings = (
         STRIP_INLINE_CODE: true,
         STRIP_LIST_MARKERS: true,
         STRIP_TAGS: true,
-        STRIP_URLS: true,
+        STRIP_URL_PREFIXES: true,
         TERMINATE_LINES: true,
         TIDY_WHITESPACE: true,
         UNWRAP_LINKS: true,
       },
       longPathSegmentKeepCount: 2,
       maxChars: params.maxChars ?? 6000,
+      shouldKeepImageAltText: true,
+      strippedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
     },
     theme: 'system',
   }
@@ -265,7 +269,7 @@ describe('TtsService.speak', () => {
     expect(provider.synthesize).toHaveBeenCalledWith({
       onChunk: expect.any(Function),
       speed: 1,
-      text: 'Visit now.',
+      text: 'Visit example.com now.',
       voice: 'MACOS/Samantha',
     })
     expect(statesOf(statuses)).toEqual([TtsState.IDLE, TtsState.LISTENING, TtsState.SYNTHESIZING, TtsState.READING])
@@ -894,7 +898,7 @@ describe('TtsService.speak history', () => {
   })
 
   it('does not record a reading when the cleaner leaves no text', async () => {
-    await service.speak({ lang: 'en', settings: createSettings(), text: 'https://example.com' })
+    await service.speak({ lang: 'en', settings: createSettings(), text: 'jane@example.com' })
 
     expect(historyMock.add).not.toHaveBeenCalled()
     expect(provider.synthesize).not.toHaveBeenCalled()

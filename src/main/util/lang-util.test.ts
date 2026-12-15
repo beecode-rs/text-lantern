@@ -12,7 +12,7 @@ import { detect } from 'tinyld'
 import { describe, expect, it, vi } from 'vitest'
 
 import { langUtil } from '#src/main/util/lang-util'
-import { type LanguageBinding, type Settings } from '#src/shared/types'
+import { BracketType, type LanguageBinding, type Settings } from '#src/shared/types'
 
 vi.mock('tinyld', async (importOriginal) => {
   const actual = await importOriginal<typeof import('tinyld')>()
@@ -49,6 +49,7 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
     shouldStartHidden: true,
     stopShortcut: '',
     textPreprocessing: {
+      droppedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
       isEnabled: true,
       isEnabledByStrategy: {
         CAP_CHARACTERS: true,
@@ -66,13 +67,15 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
         STRIP_INLINE_CODE: true,
         STRIP_LIST_MARKERS: true,
         STRIP_TAGS: true,
-        STRIP_URLS: true,
+        STRIP_URL_PREFIXES: true,
         TERMINATE_LINES: true,
         TIDY_WHITESPACE: true,
         UNWRAP_LINKS: true,
       },
       longPathSegmentKeepCount: 2,
       maxChars: 6000,
+      shouldKeepImageAltText: true,
+      strippedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
     },
     theme: 'system',
   }

@@ -221,8 +221,10 @@ they run:
     has no closing punctuation with a period, so the voice pauses before the
     next line
 11. **Remove list markers**: bullets, numbering, headings and quote markers
-12. **Remove bracketed content**: deletes the text inside `()[]{}` entirely
-13. **Remove bracket characters**: removes `()[]{}` but keeps the text inside
+12. **Remove bracketed content**: deletes the text inside the brackets you
+    pick out of `() [] {} <>` entirely
+13. **Remove bracket characters**: removes the brackets you pick out of
+    `() [] {} <>` but keeps the text inside
 14. **Remove Markdown decorations**: `* _ ~ | > #` become a space
 15. **Shorten long paths**: `/this/is/a/long/folder/path` becomes
     `.../folder/path`; **Parts to keep** sets how many
@@ -237,6 +239,12 @@ they run:
 By default **Remove bracketed content** and the four newer steps (**Speak
 tags**, **Shorten long paths**, **Split camelCase**, **Format numbers**) are
 off; every other step is on, with a cap of 6000 characters.
+
+**Picking the brackets.** Each of the two bracket steps has four buttons, `( )`,
+`[ ]`, `{ }` and `< >`, for the bracket types it handles. Round, square and
+curly are on by default, which is what the steps handled before. `< >` also
+catches a comparison such as `a < b > c`, and a step with no bracket type
+picked does nothing.
 
 **Master switch.** **Preprocess text before reading** turns every step off at
 once. Off, the selection is read exactly as copied; the switches underneath

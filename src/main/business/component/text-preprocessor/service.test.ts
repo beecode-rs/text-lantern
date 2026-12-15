@@ -9,7 +9,7 @@
 // tts-service.test.ts does it.
 import { describe, expect, it, vi } from 'vitest'
 
-import { type TextPreprocessing, TextPreprocessingStrategy } from '#src/shared/types'
+import { BracketType, type TextPreprocessing, TextPreprocessingStrategy } from '#src/shared/types'
 
 vi.mock('electron', () => ({
   app: {
@@ -70,24 +70,47 @@ describe('TextPreprocessorService.processBeforeLanguageDetection', () => {
 
   it('skips a strategy that is switched off', () => {
     const preprocessing = createPreprocessing()
-    preprocessing.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URLS] = false
+    preprocessing.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URL_PREFIXES] = false
 
     expect(before(preprocessing, 'Visit https://example.com now.')).toBe('Visit https://example.com now.')
   })
 
   it('leaves the gap a single strategy makes, because tidying is a strategy of its own', () => {
-    const preprocessing = createPreprocessingWithOnly([TextPreprocessingStrategy.STRIP_URLS])
+    const preprocessing = createPreprocessingWithOnly([TextPreprocessingStrategy.STRIP_EMAILS])
 
-    expect(before(preprocessing, 'Visit https://example.com now.')).toBe('Visit  now.')
+    expect(before(preprocessing, 'Write jane@example.com now.')).toBe('Write  now.')
   })
 
   it('closes the gap once Tidy whitespace runs too', () => {
     const preprocessing = createPreprocessingWithOnly([
-      TextPreprocessingStrategy.STRIP_URLS,
+      TextPreprocessingStrategy.STRIP_EMAILS,
       TextPreprocessingStrategy.TIDY_WHITESPACE,
     ])
 
-    expect(before(preprocessing, 'Visit https://example.com now.')).toBe('Visit now.')
+    expect(before(preprocessing, 'Write jane@example.com now.')).toBe('Write now.')
+  })
+
+  it('keeps the space before the dots of a shortened path once Tidy whitespace runs too', () => {
+    const preprocessing = createPreprocessingWithOnly([
+      TextPreprocessingStrategy.SHORTEN_LONG_PATHS,
+      TextPreprocessingStrategy.TIDY_WHITESPACE,
+    ])
+
+    expect(before(preprocessing, 'see /this/is/a/long/folder/path, then go')).toBe('see .../folder/path, then go')
+  })
+
+  it('removes the content of only the bracket types picked for Remove bracketed content', () => {
+    const preprocessing = createPreprocessingWithOnly([TextPreprocessingStrategy.STRIP_BRACKET_CONTENT])
+    preprocessing.strippedBracketTypes = [BracketType.SQUARE, BracketType.CURLY, BracketType.ANGLE]
+
+    expect(before(preprocessing, 'a (b) [c] {d} <e>')).toBe('a (b)')
+  })
+
+  it('removes only the bracket characters picked for Remove bracket characters', () => {
+    const preprocessing = createPreprocessingWithOnly([TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS])
+    preprocessing.droppedBracketTypes = [BracketType.SQUARE, BracketType.ANGLE]
+
+    expect(before(preprocessing, 'a (b) [c] {d} <e>')).toBe('a (b) c {d} e')
   })
 
   it('runs the strategies in catalog order', () => {
@@ -100,7 +123,7 @@ describe('TextPreprocessorService.processBeforeLanguageDetection', () => {
   })
 
   it.each<[string, string]>([
-    ['  Visit https://example.com now.  ', 'Visit now.'],
+    ['  Visit https://example.com now.  ', 'Visit example.com now.'],
     ['First.', 'First.'],
     ['Second.', 'Second.'],
     ['Third.', 'Third.'],
@@ -110,7 +133,7 @@ describe('TextPreprocessorService.processBeforeLanguageDetection', () => {
     ['  newly selected text  ', 'newly selected text.'],
     ['A long text that is still being spoken.', 'A long text that is still being spoken.'],
     ['Read [this](https://example.com) now.', 'Read this now.'],
-    ['https://example.com', ''],
+    ['jane@example.com', ''],
     [ENGLISH, ENGLISH],
     [SERBIAN_CYRILLIC, SERBIAN_CYRILLIC],
   ])(

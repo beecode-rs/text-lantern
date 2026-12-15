@@ -3,32 +3,60 @@ module: ./_strip-bracket-content.ts
 subjectType: class
 constructor:
   terms:
-    - params: []
-      result: {}
+    - params:
+        - bracketPairs: [{ close: ')', open: '(' }]
+      result: { _bracketPairs: [{ close: ')', open: '(' }] }
 methods:
   process:
     terms:
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: &roundSquareCurly
+              - { close: ')', open: '(' }
+              - { close: ']', open: '[' }
+              - { close: '}', open: '{' }
         params: [{ text: '' }]
         result: ''
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: '(b)' }]
         result: ''
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: 'a (b) c' }]
         result: 'a  c'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: 'a [b] {c}' }]
         result: 'a  '
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: 'x (y [z] w) v' }]
         result: 'x  v'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: 'a (b) (c) d' }]
         result: 'a   d'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: '(unclosed' }]
         result: '(unclosed'
-      - constructorParams: []
+      - constructorParams:
+          - bracketPairs: *roundSquareCurly
         params: [{ text: '((' }]
         result: '(('
+      - constructorParams: [{ bracketPairs: [] }]
+        params: [{ text: 'a (b) [c] {d} <e>' }]
+        result: 'a (b) [c] {d} <e>'
+      - constructorParams: [{ bracketPairs: [{ close: '>', open: '<' }] }]
+        params: [{ text: 'a (b) <c> d' }]
+        result: 'a (b)  d'
+      - constructorParams:
+          - bracketPairs:
+              - { close: ']', open: '[' }
+              - { close: '}', open: '{' }
+              - { close: '>', open: '<' }
+        params: [{ text: 'a (b) [c] {d} <e>' }]
+        result: 'a (b)   '
+      - constructorParams: [{ bracketPairs: [{ close: '>', open: '<' }] }]
+        params: [{ text: 'a <unclosed' }]
+        result: 'a <unclosed'

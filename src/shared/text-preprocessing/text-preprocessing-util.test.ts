@@ -5,9 +5,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { textPreprocessingUtil } from '#src/shared/text-preprocessing/text-preprocessing-util'
-import { type TextPreprocessing, TextPreprocessingStrategy } from '#src/shared/types'
+import { BracketType, type TextPreprocessing, TextPreprocessingStrategy } from '#src/shared/types'
 
 const DEFAULTS: TextPreprocessing = {
+  droppedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
   isEnabled: true,
   isEnabledByStrategy: {
     CAP_CHARACTERS: true,
@@ -25,13 +26,15 @@ const DEFAULTS: TextPreprocessing = {
     STRIP_INLINE_CODE: true,
     STRIP_LIST_MARKERS: true,
     STRIP_TAGS: true,
-    STRIP_URLS: true,
+    STRIP_URL_PREFIXES: true,
     TERMINATE_LINES: true,
     TIDY_WHITESPACE: true,
     UNWRAP_LINKS: true,
   },
   longPathSegmentKeepCount: 2,
   maxChars: 6000,
+  shouldKeepImageAltText: true,
+  strippedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
 }
 
 const CLEANING_IDS = [
@@ -41,7 +44,7 @@ const CLEANING_IDS = [
   TextPreprocessingStrategy.STRIP_IMAGES,
   TextPreprocessingStrategy.UNWRAP_LINKS,
   TextPreprocessingStrategy.STRIP_EMAILS,
-  TextPreprocessingStrategy.STRIP_URLS,
+  TextPreprocessingStrategy.STRIP_URL_PREFIXES,
   TextPreprocessingStrategy.STRIP_CITATIONS,
   TextPreprocessingStrategy.TERMINATE_LINES,
   TextPreprocessingStrategy.STRIP_LIST_MARKERS,
@@ -68,16 +71,19 @@ describe('textPreprocessingUtil.withDefaults', () => {
     })
 
     expect(result.isEnabledByStrategy.SPEAK_TAGS).toBe(true)
-    expect(result.isEnabledByStrategy.STRIP_URLS).toBe(true)
+    expect(result.isEnabledByStrategy.STRIP_URL_PREFIXES).toBe(true)
     expect(result.maxChars).toBe(6000)
   })
 
   it('keeps a full valid object', () => {
     const raw: TextPreprocessing = {
+      droppedBracketTypes: [BracketType.ANGLE],
       isEnabled: false,
-      isEnabledByStrategy: { ...DEFAULTS.isEnabledByStrategy, FORMAT_NUMBERS: true, STRIP_URLS: false },
+      isEnabledByStrategy: { ...DEFAULTS.isEnabledByStrategy, FORMAT_NUMBERS: true, STRIP_URL_PREFIXES: false },
       longPathSegmentKeepCount: 4,
       maxChars: 100,
+      shouldKeepImageAltText: true,
+      strippedBracketTypes: [],
     }
 
     expect(textPreprocessingUtil.withDefaults({ defaults: DEFAULTS, raw })).toEqual(raw)
@@ -87,10 +93,12 @@ describe('textPreprocessingUtil.withDefaults', () => {
     const result = textPreprocessingUtil.withDefaults({
       defaults: DEFAULTS,
       raw: {
+        droppedBracketTypes: 'all',
         isEnabled: 'yes',
         isEnabledByStrategy: { SPEAK_TAGS: 'on', UNKNOWN_STRATEGY: true },
         longPathSegmentKeepCount: 'two',
         maxChars: null,
+        strippedBracketTypes: ['NOPE'],
       },
     })
 
@@ -98,8 +106,40 @@ describe('textPreprocessingUtil.withDefaults', () => {
     expect(Object.keys(result.isEnabledByStrategy)).not.toContain('UNKNOWN_STRATEGY')
   })
 
+  it('keeps the known bracket types of a stored list in the order of the enum and drops the unknown ones', () => {
+    const result = textPreprocessingUtil.withDefaults({
+      defaults: DEFAULTS,
+      raw: { droppedBracketTypes: ['ANGLE', 'NOPE', 'ROUND', 'ROUND'] },
+    })
+
+    expect(result.droppedBracketTypes).toEqual([BracketType.ROUND, BracketType.ANGLE])
+    expect(result.strippedBracketTypes).toEqual(DEFAULTS.strippedBracketTypes)
+  })
+
+  it('keeps an empty bracket type list, which selects none', () => {
+    const result = textPreprocessingUtil.withDefaults({ defaults: DEFAULTS, raw: { strippedBracketTypes: [] } })
+
+    expect(result.strippedBracketTypes).toEqual([])
+  })
+
   it('returns the defaults for a non-object', () => {
     expect(textPreprocessingUtil.withDefaults({ defaults: DEFAULTS, raw: 'oops' })).toEqual(DEFAULTS)
+  })
+
+  it('keeps image alt text turned off when it was stored that way', () => {
+    const result = textPreprocessingUtil.withDefaults({ defaults: DEFAULTS, raw: { shouldKeepImageAltText: false } })
+
+    expect(result.shouldKeepImageAltText).toBe(false)
+  })
+
+  it('reads a choice stored under the previous id of a renamed step', () => {
+    const result = textPreprocessingUtil.withDefaults({
+      defaults: DEFAULTS,
+      raw: { isEnabledByStrategy: { STRIP_URLS: false } },
+    })
+
+    expect(result.isEnabledByStrategy.STRIP_URL_PREFIXES).toBe(false)
+    expect(Object.keys(result.isEnabledByStrategy)).not.toContain('STRIP_URLS')
   })
 
   it('floors maxChars at 0 and the path keep count at 1', () => {
@@ -152,6 +192,8 @@ describe('textPreprocessingUtil.fromLegacy', () => {
     expect(result.isEnabledByStrategy.DROP_BRACKET_CHARACTERS).toBe(false)
     expect(result.isEnabledByStrategy.CAP_CHARACTERS).toBe(false)
     expect(result.maxChars).toBe(0)
+    expect(result.strippedBracketTypes).toEqual(DEFAULTS.strippedBracketTypes)
+    expect(result.droppedBracketTypes).toEqual(DEFAULTS.droppedBracketTypes)
   })
 
   it('enables bracket character removal when clean is on and strip is off', () => {
@@ -196,7 +238,7 @@ describe('textPreprocessingUtil.fromLegacy', () => {
   it('uses the defaults for missing legacy fields', () => {
     const result = textPreprocessingUtil.fromLegacy({ defaults: DEFAULTS, legacy: {} })
 
-    expect(result.isEnabledByStrategy.STRIP_URLS).toBe(true)
+    expect(result.isEnabledByStrategy.STRIP_URL_PREFIXES).toBe(true)
     expect(result.isEnabledByStrategy.DROP_BRACKET_CHARACTERS).toBe(true)
     expect(result.maxChars).toBe(6000)
   })

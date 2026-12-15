@@ -44,3 +44,15 @@ methods:
       - constructorParams: []
         params: [{ text: "a  \n \n  b" }]
         result: "a\n\nb"
+      - constructorParams: []
+        params: [{ text: 'see .../folder/path, then go' }]
+        result: 'see .../folder/path, then go'
+      - constructorParams: []
+        params: [{ text: 'Wait  ...  really' }]
+        result: 'Wait ... really'
+      - constructorParams: []
+        params: [{ text: 'a .. b' }]
+        result: 'a.. b'
+      - constructorParams: []
+        params: [{ text: "see\n .../folder/path" }]
+        result: "see\n.../folder/path"

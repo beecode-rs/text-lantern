@@ -106,7 +106,7 @@ describe('utteranceUseCase.prepare', () => {
   it('returns no voice, no language and no text when nothing is left of the text', () => {
     const settings = createSettings({ bindings: [binding('en')] })
 
-    const prepared = utteranceUseCase.prepare({ lang: 'en', settings, text: 'https://example.com' })
+    const prepared = utteranceUseCase.prepare({ lang: 'en', settings, text: 'jane@example.com' })
 
     expect(prepared).toEqual({ binding: null, langCode: null, text: '' })
   })

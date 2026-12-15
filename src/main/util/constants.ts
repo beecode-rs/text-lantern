@@ -4,7 +4,7 @@ import { app } from 'electron'
 
 import packageJson from '#packageJson' with { type: 'json' }
 import { objectUtil } from '#src/main/util/object-util'
-import { type Settings, TextPreprocessingStrategy } from '#src/shared/types'
+import { BracketType, type Settings, TextPreprocessingStrategy } from '#src/shared/types'
 import { DEFAULT_ENGLISH_VOICE_NAME, DEFAULT_SERBIAN_VOICE_NAME } from '#src/shared/voice/default-voice'
 
 export const APP_NAME = 'Text Lantern'
@@ -37,6 +37,7 @@ export const constant = singletonPattern(() => {
     shouldStartHidden: true,
     stopShortcut: 'CommandOrControl+Shift+Q',
     textPreprocessing: {
+      droppedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
       isEnabled: true,
       isEnabledByStrategy: {
         [TextPreprocessingStrategy.CAP_CHARACTERS]: true,
@@ -54,13 +55,15 @@ export const constant = singletonPattern(() => {
         [TextPreprocessingStrategy.STRIP_INLINE_CODE]: true,
         [TextPreprocessingStrategy.STRIP_LIST_MARKERS]: true,
         [TextPreprocessingStrategy.STRIP_TAGS]: true,
-        [TextPreprocessingStrategy.STRIP_URLS]: true,
+        [TextPreprocessingStrategy.STRIP_URL_PREFIXES]: true,
         [TextPreprocessingStrategy.TERMINATE_LINES]: true,
         [TextPreprocessingStrategy.TIDY_WHITESPACE]: true,
         [TextPreprocessingStrategy.UNWRAP_LINKS]: true,
       },
       longPathSegmentKeepCount: 2,
       maxChars: 6000,
+      shouldKeepImageAltText: true,
+      strippedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
     },
     theme: 'system',
   }

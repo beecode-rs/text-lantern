@@ -43,7 +43,7 @@ export enum TextPreprocessingStrategy {
   UNWRAP_LINKS = 'UNWRAP_LINKS',
   STRIP_TAGS = 'STRIP_TAGS',
   STRIP_EMAILS = 'STRIP_EMAILS',
-  STRIP_URLS = 'STRIP_URLS',
+  STRIP_URL_PREFIXES = 'STRIP_URL_PREFIXES',
   STRIP_CITATIONS = 'STRIP_CITATIONS',
   TERMINATE_LINES = 'TERMINATE_LINES',
   STRIP_LIST_MARKERS = 'STRIP_LIST_MARKERS',
@@ -57,11 +57,21 @@ export enum TextPreprocessingStrategy {
   FORMAT_NUMBERS = 'FORMAT_NUMBERS',
 }
 
+export enum BracketType {
+  ROUND = 'ROUND',
+  SQUARE = 'SQUARE',
+  CURLY = 'CURLY',
+  ANGLE = 'ANGLE',
+}
+
 export interface TextPreprocessing {
+  droppedBracketTypes: BracketType[]
   isEnabled: boolean
   isEnabledByStrategy: Record<TextPreprocessingStrategy, boolean>
   longPathSegmentKeepCount: number
   maxChars: number
+  shouldKeepImageAltText: boolean
+  strippedBracketTypes: BracketType[]
 }
 
 export type TextPreprocessingPatch = Partial<Omit<TextPreprocessing, 'isEnabledByStrategy'>> & {

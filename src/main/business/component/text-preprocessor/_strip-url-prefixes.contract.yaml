@@ -1,0 +1,43 @@
+subject: TextPreprocessorStripUrlPrefixes
+module: ./_strip-url-prefixes.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'Visit https://example.com/docs for details' }]
+        result: 'Visit example.com/docs for details'
+      - constructorParams: []
+        params: [{ text: 'http://a.com and HTTPS://B.COM' }]
+        result: 'a.com and B.COM'
+      - constructorParams: []
+        params: [{ text: 'ftp://host/file and ftps://host' }]
+        result: 'host/file and host'
+      - constructorParams: []
+        params: [{ text: 'sftp://host and ssh://host:22' }]
+        result: 'host and host:22'
+      - constructorParams: []
+        params: [{ text: 'git://host/repo.git' }]
+        result: 'host/repo.git'
+      - constructorParams: []
+        params: [{ text: 'ws://host and wss://host' }]
+        result: 'host and host'
+      - constructorParams: []
+        params: [{ text: 'file:///tmp/a.txt' }]
+        result: '/tmp/a.txt'
+      - constructorParams: []
+        params: [{ text: 'www.site.org and example.com' }]
+        result: 'www.site.org and example.com'
+      - constructorParams: []
+        params: [{ text: 'the https protocol' }]
+        result: 'the https protocol'
+      - constructorParams: []
+        params: [{ text: 'foo://bar' }]
+        result: 'foo://bar'

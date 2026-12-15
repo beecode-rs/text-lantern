@@ -20,7 +20,7 @@ describe('textPreprocessingStrategyCatalog.list', () => {
       'UNWRAP_LINKS',
       'STRIP_TAGS',
       'STRIP_EMAILS',
-      'STRIP_URLS',
+      'STRIP_URL_PREFIXES',
       'STRIP_CITATIONS',
       'TERMINATE_LINES',
       'STRIP_LIST_MARKERS',

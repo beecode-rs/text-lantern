@@ -15,11 +15,12 @@ import { TextPreprocessorStripImages } from '#src/main/business/component/text-p
 import { TextPreprocessorStripInlineCode } from '#src/main/business/component/text-preprocessor/_strip-inline-code'
 import { TextPreprocessorStripListMarkers } from '#src/main/business/component/text-preprocessor/_strip-list-markers'
 import { TextPreprocessorStripTags } from '#src/main/business/component/text-preprocessor/_strip-tags'
-import { TextPreprocessorStripUrls } from '#src/main/business/component/text-preprocessor/_strip-urls'
+import { TextPreprocessorStripUrlPrefixes } from '#src/main/business/component/text-preprocessor/_strip-url-prefixes'
 import { TextPreprocessorTerminateLines } from '#src/main/business/component/text-preprocessor/_terminate-lines'
 import { TextPreprocessorTidyWhitespace } from '#src/main/business/component/text-preprocessor/_tidy-whitespace'
 import { TextPreprocessorUnwrapLinks } from '#src/main/business/component/text-preprocessor/_unwrap-links'
 import { type TextPreprocessor } from '#src/main/business/component/text-preprocessor/index'
+import { bracketTypeCatalog } from '#src/shared/text-preprocessing/bracket-type-catalog'
 import { textPreprocessingStrategyCatalog } from '#src/shared/text-preprocessing/text-preprocessing-strategy-catalog'
 import { type TextPreprocessing, TextPreprocessingStrategy } from '#src/shared/types'
 
@@ -93,7 +94,7 @@ export class TextPreprocessorService {
         return new TextPreprocessorStripInlineCode()
       }
       case TextPreprocessingStrategy.STRIP_IMAGES: {
-        return new TextPreprocessorStripImages()
+        return new TextPreprocessorStripImages({ shouldKeepAltText: preprocessing.shouldKeepImageAltText })
       }
       case TextPreprocessingStrategy.UNWRAP_LINKS: {
         return new TextPreprocessorUnwrapLinks()
@@ -104,8 +105,8 @@ export class TextPreprocessorService {
       case TextPreprocessingStrategy.STRIP_EMAILS: {
         return new TextPreprocessorStripEmails()
       }
-      case TextPreprocessingStrategy.STRIP_URLS: {
-        return new TextPreprocessorStripUrls()
+      case TextPreprocessingStrategy.STRIP_URL_PREFIXES: {
+        return new TextPreprocessorStripUrlPrefixes()
       }
       case TextPreprocessingStrategy.STRIP_CITATIONS: {
         return new TextPreprocessorStripCitations()
@@ -117,10 +118,14 @@ export class TextPreprocessorService {
         return new TextPreprocessorTerminateLines()
       }
       case TextPreprocessingStrategy.STRIP_BRACKET_CONTENT: {
-        return new TextPreprocessorStripBracketContent()
+        return new TextPreprocessorStripBracketContent({
+          bracketPairs: bracketTypeCatalog.toBracketPairs({ bracketTypes: preprocessing.strippedBracketTypes }),
+        })
       }
       case TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS: {
-        return new TextPreprocessorDropBracketCharacters()
+        return new TextPreprocessorDropBracketCharacters({
+          bracketPairs: bracketTypeCatalog.toBracketPairs({ bracketTypes: preprocessing.droppedBracketTypes }),
+        })
       }
       case TextPreprocessingStrategy.STRIP_DECORATIONS: {
         return new TextPreprocessorStripDecorations()

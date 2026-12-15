@@ -1,3 +1,5 @@
+import { PreprocessingStrategyInfo } from '#src/renderer/src/component/preprocessing/preprocessing-strategy-info'
+import { BracketTypePicker } from '#src/renderer/src/component/ui/bracket-type-picker'
 import { Row } from '#src/renderer/src/component/ui/row'
 import { Toggle } from '#src/renderer/src/component/ui/toggle'
 import type { TextPreprocessingStrategyDefinition } from '#src/shared/text-preprocessing/text-preprocessing-strategy-catalog'
@@ -14,7 +16,11 @@ export function PreprocessingStrategyRow(props: {
   const { description, id, label } = definition
 
   return (
-    <Row title={`${String(index + 1)}. ${label}`} description={description}>
+    <Row
+      title={`${String(index + 1)}. ${label}`}
+      description={description}
+      titleAccessory={<PreprocessingStrategyInfo definition={definition} />}
+    >
       <div className="flex items-center gap-2">
         {id === TextPreprocessingStrategy.CAP_CHARACTERS && (
           <>
@@ -47,6 +53,46 @@ export function PreprocessingStrategyRow(props: {
               }}
               className="w-20 px-2 py-1 text-sm rounded-lg border border-mid-gray/40 bg-mid-gray/10 text-right disabled:cursor-not-allowed"
             />
+          </>
+        )}
+        {id === TextPreprocessingStrategy.STRIP_IMAGES && (
+          <>
+            <span className="text-xs text-text/55">Keep alt text</span>
+            <Toggle
+              checked={textPreprocessing.shouldKeepImageAltText}
+              disabled={isDisabled}
+              onChange={(shouldKeepImageAltText) => {
+                onChange({ shouldKeepImageAltText })
+              }}
+              ariaLabel="Keep alt text"
+            />
+            <span aria-hidden className="mx-1 h-6 w-px bg-mid-gray/30" />
+          </>
+        )}
+        {id === TextPreprocessingStrategy.STRIP_BRACKET_CONTENT && (
+          <>
+            <span className="text-xs text-text/55">Brackets</span>
+            <BracketTypePicker
+              isDisabled={isDisabled}
+              selectedTypes={textPreprocessing.strippedBracketTypes}
+              onChange={(strippedBracketTypes) => {
+                onChange({ strippedBracketTypes })
+              }}
+            />
+            <span aria-hidden className="mx-1 h-6 w-px bg-mid-gray/30" />
+          </>
+        )}
+        {id === TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS && (
+          <>
+            <span className="text-xs text-text/55">Brackets</span>
+            <BracketTypePicker
+              isDisabled={isDisabled}
+              selectedTypes={textPreprocessing.droppedBracketTypes}
+              onChange={(droppedBracketTypes) => {
+                onChange({ droppedBracketTypes })
+              }}
+            />
+            <span aria-hidden className="mx-1 h-6 w-px bg-mid-gray/30" />
           </>
         )}
         <Toggle

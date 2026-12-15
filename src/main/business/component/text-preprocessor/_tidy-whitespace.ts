@@ -5,7 +5,7 @@ export class TextPreprocessorTidyWhitespace implements TextPreprocessor {
     const { text } = params
     const collapsed = text
       .replace(/[ \t]+/g, ' ')
-      .replace(/[ \t]+([.,;:!?])/g, '$1')
+      .replace(/[ \t]+([.,;:!?])(?!\.\.)/g, '$1')
       .replace(/\n[ \t]+/g, '\n')
       .replace(/[ \t]+\n/g, '\n')
 
