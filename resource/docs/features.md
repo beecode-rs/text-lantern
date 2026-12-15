@@ -83,8 +83,18 @@ your shortcut as with any other voice.
 
 The text goes through the same pipeline first: the selection is grabbed, the
 [text cleaner](#the-text-cleaner) runs, and the character cap is applied.
-Only then is the result handed to macOS, which plays it on the system output
-device.
+Only then is the result handed to macOS, which turns it into audio with the
+`say` tool; Text Lantern plays that audio itself, like it does for Piper and
+Kokoro.
+
+**Start and end of a reading.** `say` needs a moment to load a voice before it
+can speak, so Text Lantern already starts it the moment you press the shortcut,
+before the selection has even been read, and hands it the text afterwards. When
+the language is detected automatically, the voice of the language from your
+previous reading is prepared; if the new text turns out to be in another
+language, `say` is simply started again with the right voice. A reading counts
+as finished only when the last sample has actually been played, so the final
+word is never cut off, Bluetooth headphones or not.
 
 **Supported languages.** macOS ships voices for about 40 languages, which
 makes for a long list. Under **Models → macOS**, **Supported languages**
@@ -113,7 +123,6 @@ bar (so Stop interrupts it), and never lands in the History.
   [Voices and languages](#voices-and-languages)).
 - macOS labels its Norwegian voices `nb` (Bokmål) and `nn` (Nynorsk). They are
   listed under Norwegian, the language the app and the detector use.
-- **Start delay** does not apply, because macOS itself plays the audio.
 - The voices are listed when the app starts and refreshed every 30 seconds,
   so voices added in System Settings show up without a restart.
 - Backup files do not carry the list of system voices. A binding that uses
@@ -175,7 +184,6 @@ In **Settings → Speech**:
   `0.5` half speed. It is inverted to Piper's `--length-scale` (`1 / speed`)
   at the engine; for a macOS system voice it scales the voice's words per
   minute. A per-language speed can override the global value.
-- **Start delay** — lets Bluetooth headphones wake before playback starts.
 - **Loading bleep** — a short sound while the engine prepares the audio.
 - **Text-cleaning toggles** and a **character cap** for very long selections.
 

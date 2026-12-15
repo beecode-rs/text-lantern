@@ -29,6 +29,20 @@ export const langUtil = {
     return code
   },
 
+  predictVoice(params: { hintLangCode: string; lang: Lang; settings: Settings }): LanguageBinding | null {
+    const { hintLangCode, lang, settings } = params
+    if (lang === 'auto') {
+      const hinted = settings.languageBindings.find((binding) => {
+        return binding.langCode === hintLangCode
+      })
+      if (hinted) {
+        return hinted
+      }
+    }
+
+    return this.resolveVoice({ lang, settings, text: '' })
+  },
+
   resolveVoice(params: { lang: Lang; text: string; settings: Settings }): LanguageBinding | null {
     const code = this._resolveLangCode({ lang: params.lang, text: params.text })
     const matched = params.settings.languageBindings.find((binding) => {

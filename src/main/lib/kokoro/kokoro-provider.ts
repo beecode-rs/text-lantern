@@ -14,6 +14,8 @@ type KokoroVoiceKey = keyof KokoroTTS['voices']
 export class KokoroProvider implements StreamingTtsProviderAdapter {
   readonly provider: TtsProvider = TtsProvider.KOKORO
 
+  readonly hasDownloadableVoices = true
+
   protected _activeWorkPromise: Promise<void> | null = null
   protected _generation = 0
   protected _modulePromise: Promise<KokoroModule> | null = null

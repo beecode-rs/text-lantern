@@ -45,6 +45,7 @@ const handledChannels = [
   'tts:speak',
   'tts:stop',
   'tts:playbackEnded',
+  'tts:playerReady',
   'tts:previewVoice',
   'shortcuts:reregister',
   'app:showSettings',
@@ -194,8 +195,13 @@ export const ipcController = {
 
       return true
     })
-    ipcMain.handle('tts:playbackEnded', () => {
-      ttsServiceSingleton().playbackEnded()
+    ipcMain.handle('tts:playbackEnded', (_e, runId: number) => {
+      ttsServiceSingleton().playbackEnded({ runId })
+
+      return true
+    })
+    ipcMain.handle('tts:playerReady', () => {
+      ttsServiceSingleton().markPlayerReady()
 
       return true
     })
@@ -343,6 +349,13 @@ export const ipcController = {
     ttsServiceSingleton().events.on('audioEnd', onTtsAudioEnd)
     ttsServiceSingleton().events.on('stopPlayback', onTtsStopPlayback)
 
+    const rendererWebContents = params.getWindow()?.webContents
+    const onRendererGone = (): void => {
+      ttsServiceSingleton().markPlayerGone()
+      void ttsServiceSingleton().stop()
+    }
+    rendererWebContents?.on('render-process-gone', onRendererGone)
+
     const onHistoryChanged = (entries: HistoryEntry[]): void => {
       send('history:changed', entries)
     }
@@ -380,6 +393,9 @@ export const ipcController = {
       },
       () => {
         ttsServiceSingleton().events.off('stopPlayback', onTtsStopPlayback)
+      },
+      () => {
+        rendererWebContents?.removeListener('render-process-gone', onRendererGone)
       },
       () => {
         historyDalSingleton().events.off('changed', onHistoryChanged)

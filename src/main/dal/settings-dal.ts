@@ -196,7 +196,6 @@ export class SettingsDal {
         raw: parsed.macOsVoiceLanguages,
       }),
       maxChars: parsed.maxChars ?? defaults.maxChars,
-      playbackStartDelayMs: parsed.playbackStartDelayMs ?? defaults.playbackStartDelayMs,
       rate,
       schemaVersion: constant().settings.currentSchemaVersion,
       shouldBleepWhileLoadingModel: parsed.shouldBleepWhileLoadingModel ?? defaults.shouldBleepWhileLoadingModel,

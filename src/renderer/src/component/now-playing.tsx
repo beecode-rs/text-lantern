@@ -28,16 +28,15 @@ export function NowPlaying(): React.JSX.Element {
       }
     })
 
-    const offStart = api.onAudioStart(({ sampleRate }) => {
+    const offStart = api.onAudioStart(({ runId, sampleRate }) => {
       const player = playerRef.current
       if (!player) {
         return
       }
       player.onDone = () => {
-        void api.playbackEnded()
+        void api.playbackEnded(runId)
       }
-      const startDelayMs = useSettingsStore.getState().settings?.playbackStartDelayMs ?? 500
-      player.start({ sampleRate, startDelayMs })
+      player.start({ sampleRate })
     })
 
     const offChunk = api.onAudioChunk((samples) => {
@@ -52,6 +51,8 @@ export function NowPlaying(): React.JSX.Element {
       playerRef.current?.stop()
     })
 
+    void api.playerReady()
+
     return () => {
       offStatus()
       offStart()
@@ -64,11 +65,18 @@ export function NowPlaying(): React.JSX.Element {
 
   useEffect(() => {
     const isAwaitingVoice = status.state === TtsState.LISTENING || status.state === TtsState.SYNTHESIZING
-    if (isAwaitingVoice && shouldBleepWhileLoadingModel) {
-      beeperRef.current?.start()
-    } else {
+    if (!isAwaitingVoice) {
       beeperRef.current?.stop()
+
+      return
     }
+    playerRef.current?.prepare()
+    if (shouldBleepWhileLoadingModel) {
+      beeperRef.current?.start()
+
+      return
+    }
+    beeperRef.current?.stop()
   }, [status.state, shouldBleepWhileLoadingModel])
 
   // Stop stays hidden during the sub-second LISTENING window to avoid button flicker; the stop shortcut and tray Stop still work.

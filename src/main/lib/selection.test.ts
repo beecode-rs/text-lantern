@@ -8,7 +8,7 @@
 // Vitest fallback because contract yaml cannot express it: the module imports `electron` (clipboard and
 // systemPreferences, plus `#src/main/util/constants` reading `app.isPackaged` during module evaluation), and contract
 // mocks intercept unit calls, not module-load property reads on an npm package. `child_process.execFile` is replaced,
-// so no AppleScript runs and no keystroke is ever sent; the platform is pinned to macOS so `grab()` takes this path.
+// so no script runs and no keystroke is ever sent; the platform is pinned to macOS so `grab()` takes this path.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MacPermission } from '#src/shared/types'
@@ -55,7 +55,9 @@ const { APP_NAME, constant } = await import('#src/main/util/constants')
 
 type ExecFileCallback = (error: Error | null, stdout: string, stderr: string) => void
 
-type AppleScriptRun = { stderr?: string; stdout?: string }
+type ScriptRun = { stderr?: string; stdout?: string }
+
+type ExecFileCall = [file: string, args: string[], callback: ExecFileCallback]
 
 type FakeProcess = { stdin: { end: ReturnType<typeof vi.fn> } }
 
@@ -63,7 +65,11 @@ const originalPlatform = process.platform
 
 const AUTOMATION_DENIED = 'execution error: Not authorized to send Apple events to System Events. (-1743)'
 
-const mockAppleScriptRuns = (runs: AppleScriptRun[]): void => {
+const copyAnswer = (params: { appBundleId?: string; hasPasteboardChanged: boolean }): string => {
+  return JSON.stringify({ appBundleId: params.appBundleId ?? '', hasPasteboardChanged: params.hasPasteboardChanged })
+}
+
+const mockScriptRuns = (runs: ScriptRun[]): void => {
   const pending = [...runs]
 
   childProcessMock.execFile.mockImplementation((_file: string, _args: string[], callback: ExecFileCallback) => {
@@ -79,14 +85,14 @@ const mockAppleScriptRuns = (runs: AppleScriptRun[]): void => {
   })
 }
 
-const capturedAppleScript = (): string => {
-  const fakeProcess = childProcessMock.execFile.mock.results[0]?.value as FakeProcess
-
-  return fakeProcess.stdin.end.mock.calls[0]?.[0]
+const capturedCall = (index: number): ExecFileCall => {
+  return childProcessMock.execFile.mock.calls[index] as unknown as ExecFileCall
 }
 
-const pollsFor = (timeoutMs: number): number => {
-  return Math.round(timeoutMs / constant().textSelection.copyPollStepMs)
+const capturedScript = (index: number): string => {
+  const fakeProcess = childProcessMock.execFile.mock.results[index]?.value as FakeProcess
+
+  return fakeProcess.stdin.end.mock.calls[0]?.[0]
 }
 
 describe('Selection.grab on macOS', () => {
@@ -95,7 +101,7 @@ describe('Selection.grab on macOS', () => {
     clipboardMock.readText.mockResolvedValue('')
     clipboardMock.writeText.mockResolvedValue(undefined)
     systemPreferencesMock.isTrustedAccessibilityClient.mockReturnValue(true)
-    mockAppleScriptRuns([{ stdout: 'com.apple.Safari\nfalse\n' }])
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.apple.Safari', hasPasteboardChanged: false }) }])
   })
 
   afterEach(() => {
@@ -103,7 +109,7 @@ describe('Selection.grab on macOS', () => {
   })
 
   it('reads the text Cmd+C put on the clipboard and restores the previous content', async () => {
-    mockAppleScriptRuns([{ stdout: 'com.apple.Safari\ntrue\n' }])
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.apple.Safari', hasPasteboardChanged: true }) }])
     clipboardMock.readText.mockResolvedValueOnce('earlier copy').mockResolvedValueOnce('  newly selected text  ')
 
     await expect(new Selection().grab()).resolves.toBe('newly selected text')
@@ -111,7 +117,7 @@ describe('Selection.grab on macOS', () => {
   })
 
   it('reads the text already on the clipboard when the app copies its selection itself and Cmd+C changes nothing', async () => {
-    mockAppleScriptRuns([{ stdout: 'com.tmux-companion.app\r\nfalse\r\n' }])
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.tmux-companion.app', hasPasteboardChanged: false }) }])
     clipboardMock.readText.mockResolvedValue('  text selected in the companion  ')
 
     await expect(new Selection().grab()).resolves.toBe('text selected in the companion')
@@ -120,29 +126,56 @@ describe('Selection.grab on macOS', () => {
   })
 
   it('reads nothing when the app copies its selection itself but the clipboard is empty', async () => {
-    mockAppleScriptRuns([{ stdout: 'com.tmux-companion.app\nfalse\n' }])
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.tmux-companion.app', hasPasteboardChanged: false }) }])
 
     await expect(new Selection().grab()).resolves.toBe('')
     expect(clipboardMock.writeText).not.toHaveBeenCalled()
   })
 
+  it('reads nothing when the script answer cannot be understood', async () => {
+    mockScriptRuns([{ stdout: 'not json at all' }])
+    clipboardMock.readText.mockResolvedValue('copied an hour ago')
+
+    await expect(new Selection().grab()).resolves.toBe('')
+    expect(clipboardMock.writeText).toHaveBeenCalledExactlyOnceWith('copied an hour ago')
+  })
+
+  it('reads nothing when the script answer lacks the pasteboard outcome', async () => {
+    mockScriptRuns([{ stdout: JSON.stringify({ appBundleId: 'com.apple.Safari' }) }])
+    clipboardMock.readText.mockResolvedValue('copied an hour ago')
+
+    await expect(new Selection().grab()).resolves.toBe('')
+  })
+
   it('gives Cmd+C a short window in an app that copies its selection itself, and the usual one everywhere else', async () => {
-    mockAppleScriptRuns([{ stdout: 'com.tmux-companion.app\nfalse\n' }])
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.tmux-companion.app', hasPasteboardChanged: false }) }])
     clipboardMock.readText.mockResolvedValue('text selected in the companion')
 
     await new Selection().grab()
 
-    const { copyTimeoutMs, selfCopyingApp } = constant().textSelection
-    const script = capturedAppleScript()
-    expect(script).toContain(`set maxPolls to ${String(pollsFor(copyTimeoutMs))}`)
-    expect(script).toContain(`if {"com.tmux-companion.app"} contains frontBundleId then`)
-    expect(script).toContain(`set maxPolls to ${String(pollsFor(selfCopyingApp.copyTimeoutMs))}`)
-    expect(script).toContain('repeat maxPolls times')
+    const { copyPollStepMs, copyTimeoutMs, selfCopyingApp } = constant().textSelection
+    const [file, args] = capturedCall(0)
+    const script = capturedScript(0)
+    expect(file).toBe('osascript')
+    expect(args).toEqual([
+      '-l',
+      'JavaScript',
+      '-',
+      String(copyTimeoutMs),
+      String(selfCopyingApp.copyTimeoutMs),
+      String(copyPollStepMs / 1000),
+      'com.tmux-companion.app',
+    ])
+    expect(script).toContain("ObjC.import('AppKit')")
+    expect(script).toContain("Application('System Events').keystroke('c', { using: 'command down' })")
+    expect(script).toContain('const timeoutMs = isSelfCopyingApp ? selfCopyingTimeoutMs : defaultTimeoutMs')
+    expect(script).toContain('while (Date.now() - startedAt < timeoutMs)')
+    expect(script).toContain('Number(pasteboard.changeCount) > priorCount')
     expect(selfCopyingApp.copyTimeoutMs).toBeLessThan(copyTimeoutMs)
   })
 
   it('prefers what Cmd+C copied over the earlier clipboard content in an app that copies its selection itself', async () => {
-    mockAppleScriptRuns([{ stdout: 'com.tmux-companion.app\ntrue\n' }])
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.tmux-companion.app', hasPasteboardChanged: true }) }])
     clipboardMock.readText.mockResolvedValueOnce('earlier copy').mockResolvedValueOnce('new selection in the companion')
 
     await expect(new Selection().grab()).resolves.toBe('new selection in the companion')
@@ -157,7 +190,6 @@ describe('Selection.grab on macOS', () => {
   })
 
   it('reads nothing when Cmd+C changes nothing and the frontmost app has no bundle identifier', async () => {
-    mockAppleScriptRuns([{ stdout: '\nfalse\n' }])
     clipboardMock.readText.mockResolvedValue('copied an hour ago')
 
     await expect(new Selection().grab()).resolves.toBe('')
@@ -169,7 +201,7 @@ describe('Selection.grab on macOS', () => {
   })
 
   it('reports the missing permissions when System Events is not allowed to send Cmd+C', async () => {
-    mockAppleScriptRuns([{ stderr: AUTOMATION_DENIED }, { stderr: AUTOMATION_DENIED }])
+    mockScriptRuns([{ stderr: AUTOMATION_DENIED }, { stderr: AUTOMATION_DENIED }])
     systemPreferencesMock.isTrustedAccessibilityClient.mockReturnValue(false)
 
     const grab = new Selection().grab()
@@ -178,17 +210,18 @@ describe('Selection.grab on macOS', () => {
     await expect(grab).rejects.toMatchObject({
       missingMacPermissions: [MacPermission.ACCESSIBILITY, MacPermission.AUTOMATION],
     })
+    expect(capturedCall(1)[1]).toEqual([])
     expect(clipboardMock.writeText).not.toHaveBeenCalled()
   })
 
   it('lists only the permissions that are actually missing', async () => {
-    mockAppleScriptRuns([{ stderr: AUTOMATION_DENIED }, { stdout: 'Finder\n' }])
+    mockScriptRuns([{ stderr: AUTOMATION_DENIED }, { stdout: 'Finder\n' }])
 
     await expect(new Selection().grab()).rejects.toMatchObject({ missingMacPermissions: [] })
   })
 
   it('reports any other script failure with the script error', async () => {
-    mockAppleScriptRuns([{ stderr: 'execution error: some other problem (-2700)' }])
+    mockScriptRuns([{ stderr: 'execution error: some other problem (-2700)' }])
 
     await expect(new Selection().grab()).rejects.toThrow(
       `${APP_NAME} could not copy the selection. execution error: some other problem (-2700)`,

@@ -11,6 +11,8 @@ import { voiceIdParser } from '#src/shared/voice/voice-id'
 export class PiperProvider implements StreamingTtsProviderAdapter {
   readonly provider: TtsProvider = TtsProvider.PIPER
 
+  readonly hasDownloadableVoices = true
+
   hasVoiceModelFiles(params: { voice: string }): boolean {
     const { onnx, json } = this._voiceModelPaths({ voice: params.voice })
 

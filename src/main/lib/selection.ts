@@ -6,42 +6,40 @@ import { APP_NAME, constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
 import { MacPermission } from '#src/shared/types'
 
-const COPY_MAX_POLLS = Math.round(constant().textSelection.copyTimeoutMs / constant().textSelection.copyPollStepMs)
-const COPY_POLL_STEP_SECONDS = constant().textSelection.copyPollStepMs / 1000
-const SELF_COPYING_APP_BUNDLE_IDS = constant()
-  .textSelection.selfCopyingApp.bundleIds.map((bundleId) => {
-    return JSON.stringify(bundleId)
-  })
-  .join(', ')
-const SELF_COPYING_APP_MAX_POLLS = Math.round(
-  constant().textSelection.selfCopyingApp.copyTimeoutMs / constant().textSelection.copyPollStepMs,
-)
+const COPY_SELECTION_SCRIPT = `ObjC.import('AppKit')
 
-const COPY_SELECTION_SCRIPT = `use framework "AppKit"
-use scripting additions
-set pb to current application's NSPasteboard's generalPasteboard()
-set priorCount to (pb's changeCount()) as integer
-set frontBundleId to ""
-try
-	set frontBundleId to (current application's NSWorkspace's sharedWorkspace()'s frontmostApplication()'s bundleIdentifier()) as text
-end try
-set maxPolls to ${String(COPY_MAX_POLLS)}
-if {${SELF_COPYING_APP_BUNDLE_IDS}} contains frontBundleId then
-	set maxPolls to ${String(SELF_COPYING_APP_MAX_POLLS)}
-end if
-tell application "System Events" to keystroke "c" using command down
-set didChange to false
-repeat maxPolls times
-	if ((pb's changeCount()) as integer) > priorCount then
-		set didChange to true
-		exit repeat
-	end if
-	delay ${String(COPY_POLL_STEP_SECONDS)}
-end repeat
-set outcome to didChange as string
-return frontBundleId & linefeed & outcome`
+function run(argv) {
+  const defaultTimeoutMs = Number(argv[0])
+  const selfCopyingTimeoutMs = Number(argv[1])
+  const pollStepSeconds = Number(argv[2])
+  const selfCopyingBundleIds = argv.slice(3)
+  const pasteboard = $.NSPasteboard.generalPasteboard
+  const priorCount = Number(pasteboard.changeCount)
+  const appBundleId = resolveFrontBundleId()
+  const isSelfCopyingApp = selfCopyingBundleIds.includes(appBundleId)
+  const timeoutMs = isSelfCopyingApp ? selfCopyingTimeoutMs : defaultTimeoutMs
+  Application('System Events').keystroke('c', { using: 'command down' })
+  const startedAt = Date.now()
+  let hasPasteboardChanged = false
+  while (Date.now() - startedAt < timeoutMs) {
+    if (Number(pasteboard.changeCount) > priorCount) {
+      hasPasteboardChanged = true
+      break
+    }
+    delay(pollStepSeconds)
+  }
+  return JSON.stringify({ appBundleId, hasPasteboardChanged })
 
-const WARMUP_SCRIPT = `use framework "AppKit"
+  function resolveFrontBundleId() {
+    try {
+      return ObjC.unwrap($.NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier) || ''
+    } catch (error) {
+      return ''
+    }
+  }
+}`
+
+const AUTOMATION_PROBE_SCRIPT = `use framework "AppKit"
 use scripting additions
 tell application "System Events" to get name of first application process`
 
@@ -74,7 +72,7 @@ export class Selection {
   }
 
   async warmUp(): Promise<void> {
-    await this._runAppleScript({ source: WARMUP_SCRIPT })
+    await this._runAppleScript({ source: AUTOMATION_PROBE_SCRIPT })
   }
 
   protected async _grabSelectionMac(): Promise<string> {
@@ -150,6 +148,20 @@ export class Selection {
   protected _runAppleScript(params: { source: string }): Promise<string> {
     return new Promise((resolve, reject) => {
       const proc = execFile('osascript', [], (err, stdout, stderr) => {
+        if (err) {
+          reject(new Error(stderr || err.message))
+
+          return
+        }
+        resolve(stdout)
+      })
+      proc.stdin?.end(params.source)
+    })
+  }
+
+  protected _runAutomationScript(params: { args: string[]; source: string }): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const proc = execFile('osascript', ['-l', 'JavaScript', '-', ...params.args], (err, stdout, stderr) => {
         if (err) {
           reject(new Error(stderr || err.message))
 
@@ -240,7 +252,7 @@ export class Selection {
 
   protected async _probeAutomation(): Promise<MacPermission | undefined> {
     try {
-      await this._runAppleScript({ source: WARMUP_SCRIPT })
+      await this._runAppleScript({ source: AUTOMATION_PROBE_SCRIPT })
 
       return undefined
     } catch (error) {
@@ -268,9 +280,30 @@ export class Selection {
   }
 
   protected async _copySelectionAndWait(): Promise<SelectionCopyOutcome> {
-    const stdout = await this._runAppleScript({ source: COPY_SELECTION_SCRIPT })
-    const [appBundleId = '', didChange = ''] = stdout.split('\n')
+    const { copyPollStepMs, copyTimeoutMs, selfCopyingApp } = constant().textSelection
+    const stdout = await this._runAutomationScript({
+      args: [
+        String(copyTimeoutMs),
+        String(selfCopyingApp.copyTimeoutMs),
+        String(copyPollStepMs / 1000),
+        ...selfCopyingApp.bundleIds,
+      ],
+      source: COPY_SELECTION_SCRIPT,
+    })
 
-    return { appBundleId: appBundleId.trim(), hasPasteboardChanged: didChange.trim() === 'true' }
+    return this._parseCopyOutcome({ stdout })
+  }
+
+  protected _parseCopyOutcome(params: { stdout: string }): SelectionCopyOutcome {
+    try {
+      const parsed = JSON.parse(params.stdout) as Partial<SelectionCopyOutcome>
+      if (typeof parsed.appBundleId !== 'string' || typeof parsed.hasPasteboardChanged !== 'boolean') {
+        return { appBundleId: '', hasPasteboardChanged: false }
+      }
+
+      return { appBundleId: parsed.appBundleId, hasPasteboardChanged: parsed.hasPasteboardChanged }
+    } catch {
+      return { appBundleId: '', hasPasteboardChanged: false }
+    }
   }
 }

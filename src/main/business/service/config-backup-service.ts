@@ -260,9 +260,6 @@ export class ConfigBackupService {
     if (this._isNumber(params.settings.maxChars)) {
       patch.maxChars = Math.max(0, Math.floor(params.settings.maxChars))
     }
-    if (this._isNumber(params.settings.playbackStartDelayMs)) {
-      patch.playbackStartDelayMs = Math.min(2000, Math.max(0, Math.floor(params.settings.playbackStartDelayMs)))
-    }
     if (this._isNumber(params.settings.historyLimit)) {
       patch.historyLimit = Math.max(0, Math.floor(params.settings.historyLimit))
     }

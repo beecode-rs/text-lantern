@@ -67,8 +67,8 @@ The titles link to each feature's section in [resource/docs/features.md](resourc
   macOS, the same ones Speak Selection (Option+Esc) uses, after the usual
   text cleaning. Limit them to the languages you care about and play a
   sample of each voice. Your macOS system voice is marked and keeps its rate.
-- **Speech settings** — reading-speed multiplier, start delay for Bluetooth
-  headphones, loading bleep, text-cleaning toggles, and a character cap.
+- **Speech settings**: reading-speed multiplier, loading bleep, text-cleaning
+  toggles, and a character cap.
 - **Backup & restore** — export shortcuts, settings, and the voice list to a
   JSON file and restore from one; missing voices re-download automatically.
 - **History** — recent readings with replay, per-item delete, and a retention

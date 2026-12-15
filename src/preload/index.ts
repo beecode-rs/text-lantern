@@ -83,8 +83,12 @@ const api: TtsApi = {
   openModelsFolder: () => {
     return ipcRenderer.invoke('models:openModelsFolder')
   },
-  playbackEnded: () => {
-    return ipcRenderer.invoke('tts:playbackEnded')
+  playbackEnded: (runId) => {
+    return ipcRenderer.invoke('tts:playbackEnded', runId)
+  },
+
+  playerReady: () => {
+    return ipcRenderer.invoke('tts:playerReady')
   },
   previewVoice: (voice) => {
     return ipcRenderer.invoke('tts:previewVoice', voice)

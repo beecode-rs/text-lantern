@@ -17,7 +17,7 @@ export type ChannelPayloads = {
   'settings:changed': Settings
   'tts:audioChunk': Buffer
   'tts:audioEnd': undefined
-  'tts:audioStart': { sampleRate: number; voice: string }
+  'tts:audioStart': { runId: number; sampleRate: number; voice: string }
   'tts:status': TtsStatus
   'tts:stopPlayback': undefined
   'update:changed': UpdateStatus

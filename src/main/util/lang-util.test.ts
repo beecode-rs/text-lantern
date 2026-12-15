@@ -1,7 +1,8 @@
 // Supplements: no lang-util.contract.yaml exists for this module on purpose.
 // Covers: how a reading picks its language binding, in particular the fallback to a binding of an interchangeable
 // language (Serbian, Croatian, Bosnian and Montenegrin) when the detected or requested language has no binding of
-// its own, while an exact binding always wins and unrelated languages are never substituted. This is a Vitest
+// its own, while an exact binding always wins and unrelated languages are never substituted; and how the voice of the
+// next reading is predicted before its text exists. This is a Vitest
 // fallback because contract yaml cannot load this subject: the module imports
 // `#src/shared/language/language-catalog`, which the contract runner cannot resolve outside Vite's pipeline.
 // Language detection runs for real (tinyld), so the fixtures are full sentences.
@@ -33,7 +34,6 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
     historyLimit: 5,
     languageBindings: params.bindings,
     maxChars: 6000,
-    playbackStartDelayMs: 500,
     rate: 1,
     schemaVersion: 4,
     shouldBleepWhileLoadingModel: true,
@@ -48,6 +48,14 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
 
 const resolveVoiceId = (params: { lang: string; settings: Settings; text: string }): string | undefined => {
   return langUtil.resolveVoice({ lang: params.lang, settings: params.settings, text: params.text })?.id
+}
+
+const predictVoiceId = (params: { hintLangCode?: string; lang: string; settings: Settings }): string | undefined => {
+  return langUtil.predictVoice({
+    hintLangCode: params.hintLangCode ?? '',
+    lang: params.lang,
+    settings: params.settings,
+  })?.id
 }
 
 describe('langUtil.detectLang', () => {
@@ -101,5 +109,30 @@ describe('langUtil.resolveVoice', () => {
     const settings = settingsWith({ bindings: [binding('en'), binding('de')], fallbackLang: 'de' })
 
     expect(resolveVoiceId({ lang: 'auto', settings, text: SERBIAN_CYRILLIC })).toBe('de')
+  })
+})
+
+describe('langUtil.predictVoice', () => {
+  it('predicts the binding of the requested language without looking at any text', () => {
+    const settings = settingsWith({ bindings: [binding('en'), binding('hr')] })
+
+    expect(predictVoiceId({ lang: 'hr', settings })).toBe('hr')
+    expect(predictVoiceId({ lang: 'de', settings })).toBe('en')
+  })
+
+  it('predicts the binding that auto-detect settled on last time', () => {
+    const settings = settingsWith({ bindings: [binding('sr'), binding('en')], fallbackLang: 'sr' })
+
+    expect(predictVoiceId({ hintLangCode: 'en', lang: 'auto', settings })).toBe('en')
+  })
+
+  it('falls back to the usual auto-detect choice when nothing was detected yet or the hinted binding is gone', () => {
+    const settings = settingsWith({ bindings: [binding('en'), binding('de')], fallbackLang: 'de' })
+
+    expect(predictVoiceId({ lang: 'auto', settings })).toBe('de')
+    expect(predictVoiceId({ hintLangCode: 'sr', lang: 'auto', settings })).toBe('de')
+    expect(
+      predictVoiceId({ hintLangCode: 'en', lang: 'auto', settings: settingsWith({ bindings: [] }) }),
+    ).toBeUndefined()
   })
 })

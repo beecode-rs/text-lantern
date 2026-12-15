@@ -43,6 +43,9 @@ export class Tray {
   }
 
   setReading(reading: boolean): void {
+    if (this._isReading === reading) {
+      return
+    }
     this._isReading = reading
     if (!this._tray) {
       return

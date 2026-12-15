@@ -19,7 +19,6 @@ export interface Settings {
   autoShortcut: string
   stopShortcut: string
   rate: number
-  playbackStartDelayMs: number
   shouldBleepWhileLoadingModel: boolean
   shouldCleanText: boolean
   shouldStripBrackets: boolean
@@ -187,7 +186,8 @@ export interface TtsApi {
   getTtsStatus(): Promise<TtsStatus>
   speak(lang: Lang, text?: string, options?: TtsSpeakOptions): Promise<boolean>
   stop(): Promise<boolean>
-  playbackEnded(): Promise<boolean>
+  playbackEnded(runId: number): Promise<boolean>
+  playerReady(): Promise<boolean>
   previewVoice(voice: string): Promise<boolean>
 
   reregisterShortcuts(): Promise<boolean>
@@ -215,7 +215,7 @@ export interface TtsApi {
 
   onSettingsChanged(cb: (s: Settings) => void): () => void
   onTtsStatus(cb: (s: TtsStatus) => void): () => void
-  onAudioStart(cb: (p: { sampleRate: number; voice: string }) => void): () => void
+  onAudioStart(cb: (p: { runId: number; sampleRate: number; voice: string }) => void): () => void
   onAudioChunk(cb: (samples: Uint8Array) => void): () => void
   onAudioEnd(cb: () => void): () => void
   onStopPlayback(cb: () => void): () => void

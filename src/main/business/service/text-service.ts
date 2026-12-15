@@ -55,7 +55,7 @@ export class TextService {
   }
 
   protected readonly _stripCitations = (s: string): string => {
-    const numeric = s.replace(/\[\s*\d+(?:\s*[,–\-.]?\s*[A-Za-z0-9.]*)*\s*\]/g, '')
+    const numeric = s.replace(/\[\s*\d[\dA-Za-z\s,.\u2013-]*\s*\]/g, '')
 
     return numeric.replace(/\[(?:citation\s+needed|edit|sic|ref|fn\s+\d+|note\s+\d+|nb\s+\d+)\]/gi, '')
   }

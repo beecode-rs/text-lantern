@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import os from 'node:os'
 import path from 'node:path'
 
 export const pathUtil = {
@@ -74,6 +75,10 @@ export const pathUtil = {
     }
 
     return 'python3'
+  },
+
+  tempFile(name: string): string {
+    return path.join(os.tmpdir(), name)
   },
 
   userDataFile(name: string): string {
