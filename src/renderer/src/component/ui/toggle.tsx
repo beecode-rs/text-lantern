@@ -2,12 +2,15 @@ export function Toggle({
   checked,
   onChange,
   ariaLabel,
+  disabled,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
   ariaLabel?: string
+  disabled?: boolean
 }): React.JSX.Element {
-  const trackBaseClassName = 'relative h-6 w-10 shrink-0 rounded-full transition-colors'
+  const trackBaseClassName =
+    'relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
   const trackClassName = getTrackClassName({ baseClassName: trackBaseClassName, checked })
   const knobBaseClassName = 'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform'
   const knobClassName = getKnobClassName({ baseClassName: knobBaseClassName, checked })
@@ -18,6 +21,7 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       aria-label={ariaLabel}
+      disabled={disabled}
       onClick={() => {
         onChange(!checked)
       }}

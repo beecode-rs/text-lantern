@@ -63,38 +63,6 @@ export function GeneralTabSpeech(): React.JSX.Element {
           </div>
         </Row>
       </SettingsGroup>
-
-      <SettingsGroup title="Text cleaning" description="Applied before speaking.">
-        <Row title="Clean text" description="Strip URLs, markdown, code, citations and brackets.">
-          <Toggle
-            checked={settings.shouldCleanText}
-            onChange={(v) => {
-              void update({ shouldCleanText: v })
-            }}
-            ariaLabel="Clean text"
-          />
-        </Row>
-        <Row title="Strip bracketed content" description="Delete the text inside ( ) [ ] { } entirely.">
-          <Toggle
-            checked={settings.shouldStripBrackets}
-            onChange={(v) => {
-              void update({ shouldStripBrackets: v })
-            }}
-            ariaLabel="Strip brackets"
-          />
-        </Row>
-        <Row title="Character cap" description="Maximum characters spoken (0 = unlimited).">
-          <input
-            type="number"
-            min={0}
-            value={settings.maxChars}
-            onChange={(e) => {
-              void update({ maxChars: Number(e.target.value) || 0 })
-            }}
-            className="w-24 px-2 py-1 text-sm rounded-lg border border-mid-gray/40 bg-mid-gray/10 text-right"
-          />
-        </Row>
-      </SettingsGroup>
     </>
   )
 

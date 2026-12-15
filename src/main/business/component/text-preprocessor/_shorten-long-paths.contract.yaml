@@ -1,0 +1,37 @@
+subject: TextPreprocessorShortenLongPaths
+module: ./_shorten-long-paths.ts
+subjectType: class
+constructor:
+  terms:
+    - params: [{ segmentKeepCount: 2 }]
+      result: { _segmentKeepCount: 2 }
+methods:
+  process:
+    terms:
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: '/this/is/a/long/folder/path' }]
+        result: '.../folder/path'
+      - constructorParams: [{ segmentKeepCount: 4 }]
+        params: [{ text: '/this/is/a/long/folder/path' }]
+        result: '.../a/long/folder/path'
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: 'see /this/is/a/long/folder/path, then go' }]
+        result: 'see .../folder/path, then go'
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: 'C:\Users\me\docs\file' }]
+        result: '...\docs\file'
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: 'this and/or that' }]
+        result: 'this and/or that'
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: '60 km/h' }]
+        result: '60 km/h'
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: 'on 12/05/2024' }]
+        result: 'on 12/05/2024'
+      - constructorParams: [{ segmentKeepCount: 2 }]
+        params: [{ text: 'http://a/b/c' }]
+        result: 'http://a/b/c'

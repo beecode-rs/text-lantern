@@ -2,14 +2,22 @@
 // Covers: how config backups treat macOS system voices: the voice id validation accepts their names (spaces,
 // parentheses, accented letters) but still rejects path segments, the export leaves them out of the downloadable
 // voice inventory, an import never tries to download one, and the "supported macOS voice languages" setting is
-// restored only as a list of strings. This is a Vitest fallback because contract yaml cannot express it: the
-// service transitively imports `electron` (`#src/main/util/constants` reads `app.isPackaged` during module
+// restored only as a list of strings. It also covers text preprocessing in a backup: the export carries it under
+// backup schema version 2, a newer backup is refused, a v2 backup restores every switch and parameter, and the
+// legacy cleaning fields of a v1 backup are mapped. This is a Vitest fallback because contract yaml cannot express
+// it: the service transitively imports `electron` (`#src/main/util/constants` reads `app.isPackaged` during module
 // evaluation), and contract mocks intercept unit calls, not module-load property reads on an npm package.
 // Protected members are exposed through a test subclass; the voice catalogue and the download engines are
 // replaced, so nothing is read from disk or downloaded.
 import { describe, expect, it, vi } from 'vitest'
 
-import { type Settings, type Voice, TtsProvider } from '#src/shared/types'
+import {
+  type Settings,
+  type TextPreprocessing,
+  type Voice,
+  TextPreprocessingStrategy,
+  TtsProvider,
+} from '#src/shared/types'
 
 const enginesMock = vi.hoisted(() => {
   return {
@@ -69,21 +77,51 @@ class TestConfigBackupService extends ConfigBackupService {
   }
 }
 
-const backupRawWith = (voices: unknown): string => {
+const backupRawWith = (params: { schemaVersion?: number; settings?: unknown; voices: unknown }): string => {
   return JSON.stringify({
     app: constant().configBackup.appIdentifier,
     exportedAt: 0,
-    schemaVersion: constant().configBackup.currentSchemaVersion,
-    settings: {},
-    voices,
+    schemaVersion: params.schemaVersion ?? constant().configBackup.currentSchemaVersion,
+    settings: params.settings ?? {},
+    voices: params.voices,
   })
+}
+
+const patchFrom = (settings: Record<string, unknown>): Partial<Settings> => {
+  return new TestConfigBackupService().settingsPatchFromBackupForTest({ settings })
+}
+
+const FLIPPED_TEXT_PREPROCESSING: TextPreprocessing = {
+  isEnabled: false,
+  isEnabledByStrategy: {
+    [TextPreprocessingStrategy.CAP_CHARACTERS]: false,
+    [TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS]: false,
+    [TextPreprocessingStrategy.FORMAT_NUMBERS]: true,
+    [TextPreprocessingStrategy.SHORTEN_LONG_PATHS]: true,
+    [TextPreprocessingStrategy.SPEAK_TAGS]: true,
+    [TextPreprocessingStrategy.SPLIT_CAMEL_CASE]: true,
+    [TextPreprocessingStrategy.STRIP_BRACKET_CONTENT]: true,
+    [TextPreprocessingStrategy.STRIP_CITATIONS]: false,
+    [TextPreprocessingStrategy.STRIP_CODE_BLOCKS]: false,
+    [TextPreprocessingStrategy.STRIP_DECORATIONS]: false,
+    [TextPreprocessingStrategy.STRIP_EMAILS]: false,
+    [TextPreprocessingStrategy.STRIP_IMAGES]: false,
+    [TextPreprocessingStrategy.STRIP_INLINE_CODE]: false,
+    [TextPreprocessingStrategy.STRIP_LIST_MARKERS]: false,
+    [TextPreprocessingStrategy.STRIP_TAGS]: false,
+    [TextPreprocessingStrategy.STRIP_URLS]: false,
+    [TextPreprocessingStrategy.TIDY_WHITESPACE]: false,
+    [TextPreprocessingStrategy.UNWRAP_LINKS]: false,
+  },
+  longPathSegmentKeepCount: 4,
+  maxChars: 1234,
 }
 
 describe('ConfigBackupService voice id validation', () => {
   it('accepts macOS voice names with spaces, parentheses and accented letters', () => {
     const voices = ['PIPER/en_US-lessac-medium', 'MACOS/Samantha', 'MACOS/Eddy (English (US))', 'MACOS/Amélie']
 
-    expect(new TestConfigBackupService().parseBackupForTest({ raw: backupRawWith(voices) }).voices).toEqual(voices)
+    expect(new TestConfigBackupService().parseBackupForTest({ raw: backupRawWith({ voices }) }).voices).toEqual(voices)
   })
 
   it('still rejects a voice id that carries a path segment', () => {
@@ -187,5 +225,78 @@ describe('ConfigBackupService._settingsPatchFromBackup macOS voice languages', (
     ).toEqual({})
 
     expect(new TestConfigBackupService().settingsPatchFromBackupForTest({ settings: {} })).toEqual({})
+  })
+})
+
+describe('ConfigBackupService text preprocessing', () => {
+  it('exports the current text preprocessing under backup schema version 2', () => {
+    const backup = new TestConfigBackupService().buildBackupForTest()
+
+    expect(backup.schemaVersion).toBe(2)
+    expect(backup.settings.textPreprocessing).toEqual(constant().settings.defaultSettings.textPreprocessing)
+  })
+
+  it('restores every switch and parameter from a v2 backup', () => {
+    const service = new TestConfigBackupService()
+    const exported = service.buildBackupForTest()
+    const raw = JSON.stringify({
+      ...exported,
+      settings: { textPreprocessing: FLIPPED_TEXT_PREPROCESSING },
+    })
+    const { settings } = service.parseBackupForTest({ raw })
+
+    expect(patchFrom(settings).textPreprocessing).toEqual(FLIPPED_TEXT_PREPROCESSING)
+  })
+
+  it('falls back to the defaults for wrong types in a v2 backup', () => {
+    const patch = patchFrom({
+      textPreprocessing: {
+        isEnabled: 'yes',
+        isEnabledByStrategy: { STRIP_TAGS: 'no' },
+        longPathSegmentKeepCount: 'two',
+        maxChars: 'many',
+      },
+    })
+
+    expect(patch.textPreprocessing).toEqual(constant().settings.defaultSettings.textPreprocessing)
+  })
+
+  it('maps the legacy cleaning fields of a v1 backup', () => {
+    const raw = backupRawWith({
+      schemaVersion: 1,
+      settings: { maxChars: 1000, schemaVersion: 4, shouldCleanText: false, shouldStripBrackets: true },
+      voices: [],
+    })
+    const { settings } = new TestConfigBackupService().parseBackupForTest({ raw })
+    const textPreprocessing = patchFrom(settings).textPreprocessing
+
+    expect(textPreprocessing?.isEnabled).toBe(true)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_TAGS]).toBe(false)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_URLS]).toBe(false)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.TIDY_WHITESPACE]).toBe(false)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_BRACKET_CONTENT]).toBe(false)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS]).toBe(false)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.CAP_CHARACTERS]).toBe(true)
+    expect(textPreprocessing?.maxChars).toBe(1000)
+  })
+
+  it('turns the cap off when a v1 backup carries only maxChars 0', () => {
+    const textPreprocessing = patchFrom({ maxChars: 0 }).textPreprocessing
+
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.STRIP_TAGS]).toBe(true)
+    expect(textPreprocessing?.isEnabledByStrategy[TextPreprocessingStrategy.CAP_CHARACTERS]).toBe(false)
+    expect(textPreprocessing?.maxChars).toBe(0)
+  })
+
+  it('leaves text preprocessing alone when the backup holds no usable value', () => {
+    expect(patchFrom({})).toEqual({})
+    expect(patchFrom({ schemaVersion: 5, theme: 'dark' })).toEqual({ theme: 'dark' })
+    expect(patchFrom({ shouldCleanText: 'yes', textPreprocessing: 'nope' })).toEqual({})
+  })
+
+  it('refuses a backup created by a newer version', () => {
+    expect(() => {
+      return new TestConfigBackupService().parseBackupForTest({ raw: backupRawWith({ schemaVersion: 3, voices: [] }) })
+    }).toThrow('This backup was created by a newer version of Text Lantern.')
   })
 })

@@ -1,0 +1,37 @@
+subject: TextPreprocessorUnwrapLinks
+module: ./_unwrap-links.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '[Docs](https://x.y)' }]
+        result: 'Docs'
+      - constructorParams: []
+        params: [{ text: 'See [Docs](https://x.y) now' }]
+        result: 'See Docs now'
+      - constructorParams: []
+        params: [{ text: '[a](u) and [b](v)' }]
+        result: 'a and b'
+      - constructorParams: []
+        params: [{ text: '[a]()' }]
+        result: 'a'
+      - constructorParams: []
+        params: [{ text: '[a](u' }]
+        result: '[a](u'
+      - constructorParams: []
+        params: [{ text: '[]' }]
+        result: '[]'
+      - constructorParams: []
+        params: [{ text: '[a] (u)' }]
+        result: '[a] (u)'
+      - constructorParams: []
+        params: [{ text: '[text with [bracket]](u)' }]
+        result: '[text with [bracket]](u)'

@@ -1,0 +1,40 @@
+subject: TextPreprocessorSplitCamelCase
+module: ./_split-camel-case.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'someStrangeText' }]
+        result: 'some Strange Text'
+      - constructorParams: []
+        params: [{ text: 'PascalCase' }]
+        result: 'Pascal Case'
+      - constructorParams: []
+        params: [{ text: 'iPhone' }]
+        result: 'i Phone'
+      - constructorParams: []
+        params: [{ text: 'XMLHttpRequest' }]
+        result: 'XML Http Request'
+      - constructorParams: []
+        params: [{ text: 'parseURL' }]
+        result: 'parse URL'
+      - constructorParams: []
+        params: [{ text: 'NASA' }]
+        result: 'NASA'
+      - constructorParams: []
+        params: [{ text: 'my_var2X' }]
+        result: 'my_var2X'
+      - constructorParams: []
+        params: [{ text: 'iPhone15Pro' }]
+        result: 'i Phone15Pro'
+      - constructorParams: []
+        params: [{ text: 'kebab-Case' }]
+        result: 'kebab-Case'

@@ -1,0 +1,28 @@
+subject: TextPreprocessorSpeakTags
+module: ./_speak-tags.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'Open <some-tag> now' }]
+        result: 'Open tag some-tag now'
+      - constructorParams: []
+        params: [{ text: 'Close </some-tag> now' }]
+        result: 'Close tag some-tag now'
+      - constructorParams: []
+        params: [{ text: 'Break<br/>here' }]
+        result: 'Break tag br here'
+      - constructorParams: []
+        params: [{ text: '<a href="x">link' }]
+        result: 'tag a link'
+      - constructorParams: []
+        params: [{ text: 'a < b and c > d' }]
+        result: 'a < b and c > d'

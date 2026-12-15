@@ -1,0 +1,49 @@
+subject: TextPreprocessorStripListMarkers
+module: ./_strip-list-markers.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '1. first' }]
+        result: 'first'
+      - constructorParams: []
+        params: [{ text: '2) second' }]
+        result: 'second'
+      - constructorParams: []
+        params: [{ text: '* third' }]
+        result: 'third'
+      - constructorParams: []
+        params: [{ text: '# Heading' }]
+        result: 'Heading'
+      - constructorParams: []
+        params: [{ text: '>quote' }]
+        result: 'quote'
+      - constructorParams: []
+        params: [{ text: "1. first\n2) second\n* third" }]
+        result: "first\nsecond\nthird"
+      - constructorParams: []
+        params: [{ text: "- a\n+ b\n  - c" }]
+        result: "a\nb\nc"
+      - constructorParams: []
+        params: [{ text: '10)  spaced' }]
+        result: 'spaced'
+      - constructorParams: []
+        params: [{ text: '3.14 is pi' }]
+        result: '3.14 is pi'
+      - constructorParams: []
+        params: [{ text: "15.000 din\n20.000 din" }]
+        result: "15.000 din\n20.000 din"
+      - constructorParams: []
+        params: [{ text: '1.item' }]
+        result: '1.item'
+      - constructorParams: []
+        params: [{ text: '####### seven' }]
+        result: '# seven'

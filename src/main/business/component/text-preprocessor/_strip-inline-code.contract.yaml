@@ -1,0 +1,31 @@
+subject: TextPreprocessorStripInlineCode
+module: ./_strip-inline-code.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '`code`' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'a `code` b' }]
+        result: 'a  b'
+      - constructorParams: []
+        params: [{ text: '`a` and `b`' }]
+        result: ' and '
+      - constructorParams: []
+        params: [{ text: '``' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '`unclosed' }]
+        result: '`unclosed'
+      - constructorParams: []
+        params: [{ text: "a `x\ny` b" }]
+        result: "a `x\ny` b"

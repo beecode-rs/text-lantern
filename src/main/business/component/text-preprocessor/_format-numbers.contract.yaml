@@ -1,0 +1,204 @@
+subject: TextPreprocessorFormatNumbers
+module: ./_format-numbers.ts
+subjectType: class
+constructor:
+  terms:
+    - params: [{ langCode: 'sr' }]
+      result: { _langCode: 'sr' }
+    - params: [{ langCode: null }]
+      result: { _langCode: null }
+methods:
+  process:
+    terms:
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '15.000' }]
+        result: '15000'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '1,000' }]
+        result: '1000'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '1.234.567' }]
+        result: '1234567'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '15,000.00' }]
+        result: '15000,00'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '1.234.567,89' }]
+        result: '1234567,89'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '3.14159' }]
+        result: '3,14159'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '1.5' }]
+        result: '1,5'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '0.500' }]
+        result: '0,500'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '15000.000' }]
+        result: '15000,000'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '15.03.2024' }]
+        result: '15.03.2024'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '1.2.3' }]
+        result: '1.2.3'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '192.168.1.1' }]
+        result: '192.168.1.1'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: '12:30' }]
+        result: '12:30'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: 'v1.2.3 and A15.000' }]
+        result: 'v1.2.3 and A15.000'
+      - constructorParams: [{ langCode: 'sr' }]
+        params: [{ text: 'Sold 15.000 items.' }]
+        result: 'Sold 15000 items.'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '15.000' }]
+        result: '15000'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '1,000' }]
+        result: '1000'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '1.234.567' }]
+        result: '1234567'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '15,000.00' }]
+        result: '15000.00'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '1.234.567,89' }]
+        result: '1234567.89'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '3.14159' }]
+        result: '3.14159'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '1.5' }]
+        result: '1.5'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '0.500' }]
+        result: '0.500'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '15000.000' }]
+        result: '15000.000'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '15.03.2024' }]
+        result: '15.03.2024'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '1.2.3' }]
+        result: '1.2.3'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '192.168.1.1' }]
+        result: '192.168.1.1'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: '12:30' }]
+        result: '12:30'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: 'v1.2.3 and A15.000' }]
+        result: 'v1.2.3 and A15.000'
+      - constructorParams: [{ langCode: 'en' }]
+        params: [{ text: 'Sold 15.000 items.' }]
+        result: 'Sold 15000 items.'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '15.000' }]
+        result: '15000'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '1,000' }]
+        result: '1000'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '1.234.567' }]
+        result: '1234567'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '15,000.00' }]
+        result: '15000,00'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '1.234.567,89' }]
+        result: '1234567,89'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '3.14159' }]
+        result: '3,14159'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '1.5' }]
+        result: '1,5'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '0.500' }]
+        result: '0,500'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '15000.000' }]
+        result: '15000,000'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '15.03.2024' }]
+        result: '15.03.2024'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '1.2.3' }]
+        result: '1.2.3'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '192.168.1.1' }]
+        result: '192.168.1.1'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: '12:30' }]
+        result: '12:30'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: 'v1.2.3 and A15.000' }]
+        result: 'v1.2.3 and A15.000'
+      - constructorParams: [{ langCode: 'de' }]
+        params: [{ text: 'Sold 15.000 items.' }]
+        result: 'Sold 15000 items.'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '15.000' }]
+        result: '15000'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '1,000' }]
+        result: '1000'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '1.234.567' }]
+        result: '1234567'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '15,000.00' }]
+        result: '15000.00'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '1.234.567,89' }]
+        result: '1234567,89'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '3.14159' }]
+        result: '3.14159'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '1.5' }]
+        result: '1.5'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '0.500' }]
+        result: '0.500'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '15000.000' }]
+        result: '15000.000'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '15.03.2024' }]
+        result: '15.03.2024'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '1.2.3' }]
+        result: '1.2.3'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '192.168.1.1' }]
+        result: '192.168.1.1'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: '12:30' }]
+        result: '12:30'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: 'v1.2.3 and A15.000' }]
+        result: 'v1.2.3 and A15.000'
+      - constructorParams: [{ langCode: null }]
+        params: [{ text: 'Sold 15.000 items.' }]
+        result: 'Sold 15000 items.'

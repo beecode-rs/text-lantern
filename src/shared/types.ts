@@ -20,21 +20,56 @@ export interface Settings {
   stopShortcut: string
   rate: number
   shouldBleepWhileLoadingModel: boolean
-  shouldCleanText: boolean
-  shouldStripBrackets: boolean
   shouldStartHidden: boolean
   shouldCloseToTray: boolean
   theme: ThemePreference
-  maxChars: number
   historyLimit: number
   macOsVoiceLanguages?: string[]
   schemaVersion: number
+  textPreprocessing: TextPreprocessing
 }
 
 export enum TtsProvider {
   KOKORO = 'KOKORO',
   MACOS = 'MACOS',
   PIPER = 'PIPER',
+}
+
+export enum TextPreprocessingStrategy {
+  SPEAK_TAGS = 'SPEAK_TAGS',
+  STRIP_CODE_BLOCKS = 'STRIP_CODE_BLOCKS',
+  STRIP_INLINE_CODE = 'STRIP_INLINE_CODE',
+  STRIP_IMAGES = 'STRIP_IMAGES',
+  UNWRAP_LINKS = 'UNWRAP_LINKS',
+  STRIP_TAGS = 'STRIP_TAGS',
+  STRIP_EMAILS = 'STRIP_EMAILS',
+  STRIP_URLS = 'STRIP_URLS',
+  STRIP_CITATIONS = 'STRIP_CITATIONS',
+  STRIP_LIST_MARKERS = 'STRIP_LIST_MARKERS',
+  STRIP_BRACKET_CONTENT = 'STRIP_BRACKET_CONTENT',
+  DROP_BRACKET_CHARACTERS = 'DROP_BRACKET_CHARACTERS',
+  STRIP_DECORATIONS = 'STRIP_DECORATIONS',
+  SHORTEN_LONG_PATHS = 'SHORTEN_LONG_PATHS',
+  SPLIT_CAMEL_CASE = 'SPLIT_CAMEL_CASE',
+  TIDY_WHITESPACE = 'TIDY_WHITESPACE',
+  CAP_CHARACTERS = 'CAP_CHARACTERS',
+  FORMAT_NUMBERS = 'FORMAT_NUMBERS',
+}
+
+export interface TextPreprocessing {
+  isEnabled: boolean
+  isEnabledByStrategy: Record<TextPreprocessingStrategy, boolean>
+  longPathSegmentKeepCount: number
+  maxChars: number
+}
+
+export type TextPreprocessingPatch = Partial<Omit<TextPreprocessing, 'isEnabledByStrategy'>> & {
+  isEnabledByStrategy?: Partial<Record<TextPreprocessingStrategy, boolean>>
+}
+
+export interface PreprocessTextResult {
+  langCode: string | null
+  text: string
 }
 
 export interface Voice {
@@ -189,6 +224,7 @@ export interface TtsApi {
   playbackEnded(runId: number): Promise<boolean>
   playerReady(): Promise<boolean>
   previewVoice(voice: string): Promise<boolean>
+  preprocessText(lang: Lang, text: string): Promise<PreprocessTextResult>
 
   reregisterShortcuts(): Promise<boolean>
   showSettings(): Promise<void>

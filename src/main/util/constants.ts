@@ -4,7 +4,7 @@ import { app } from 'electron'
 
 import packageJson from '#packageJson' with { type: 'json' }
 import { objectUtil } from '#src/main/util/object-util'
-import { type Settings } from '#src/shared/types'
+import { type Settings, TextPreprocessingStrategy } from '#src/shared/types'
 import { DEFAULT_ENGLISH_VOICE_NAME, DEFAULT_SERBIAN_VOICE_NAME } from '#src/shared/voice/default-voice'
 
 export const APP_NAME = 'Text Lantern'
@@ -24,28 +24,50 @@ export const constant = singletonPattern(() => {
   const englishVoiceName = DEFAULT_ENGLISH_VOICE_NAME
   const macOsLanguageCodeAliases: Record<string, string | undefined> = { nb: 'no', nn: 'no' }
   const defaultHistoryEntryLimit = 5
-  const currentSettingsSchemaVersion = 4
+  const currentSettingsSchemaVersion = 5
   const defaultSettings: Settings = {
     autoShortcut: 'CommandOrControl+Shift+R',
     fallbackLang: '',
     historyLimit: defaultHistoryEntryLimit,
     languageBindings: [],
-    maxChars: 6000,
     rate: 1.0,
     schemaVersion: currentSettingsSchemaVersion,
     shouldBleepWhileLoadingModel: true,
-    shouldCleanText: true,
     shouldCloseToTray: false,
     shouldStartHidden: true,
-    shouldStripBrackets: false,
     stopShortcut: 'CommandOrControl+Shift+Q',
+    textPreprocessing: {
+      isEnabled: true,
+      isEnabledByStrategy: {
+        [TextPreprocessingStrategy.CAP_CHARACTERS]: true,
+        [TextPreprocessingStrategy.DROP_BRACKET_CHARACTERS]: true,
+        [TextPreprocessingStrategy.FORMAT_NUMBERS]: false,
+        [TextPreprocessingStrategy.SHORTEN_LONG_PATHS]: false,
+        [TextPreprocessingStrategy.SPEAK_TAGS]: false,
+        [TextPreprocessingStrategy.SPLIT_CAMEL_CASE]: false,
+        [TextPreprocessingStrategy.STRIP_BRACKET_CONTENT]: false,
+        [TextPreprocessingStrategy.STRIP_CITATIONS]: true,
+        [TextPreprocessingStrategy.STRIP_CODE_BLOCKS]: true,
+        [TextPreprocessingStrategy.STRIP_DECORATIONS]: true,
+        [TextPreprocessingStrategy.STRIP_EMAILS]: true,
+        [TextPreprocessingStrategy.STRIP_IMAGES]: true,
+        [TextPreprocessingStrategy.STRIP_INLINE_CODE]: true,
+        [TextPreprocessingStrategy.STRIP_LIST_MARKERS]: true,
+        [TextPreprocessingStrategy.STRIP_TAGS]: true,
+        [TextPreprocessingStrategy.STRIP_URLS]: true,
+        [TextPreprocessingStrategy.TIDY_WHITESPACE]: true,
+        [TextPreprocessingStrategy.UNWRAP_LINKS]: true,
+      },
+      longPathSegmentKeepCount: 2,
+      maxChars: 6000,
+    },
     theme: 'system',
   }
 
   return objectUtil.deepFreeze({
     configBackup: {
       appIdentifier: packageJson.name,
-      currentSchemaVersion: 1,
+      currentSchemaVersion: 2,
       defaultFileName: 'text-lantern-config.json',
     },
     history: {

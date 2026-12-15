@@ -1,15 +1,16 @@
 // Supplements: no tts-service.contract.yaml exists for this module on purpose.
 // Covers: the TtsService reading flow for every provider, macOS voices included, since all of them now stream their
-// audio: the text is cleaned and capped, the voice is prepared before the selection is even read (the binding of the
-// requested language, or the one auto-detect settled on last time), the status moves LISTENING, SYNTHESIZING, READING
-// and only then to IDLE once the playback reports the end of its own run; Stop no longer waits for a provider to finish
-// cancelling but the next reading does; callbacks and playback ends of superseded runs are ignored; failures surface as
-// ERROR; prewarming skips providers that cannot download voices. The History receives the text as it was read, never the
-// cleaned one, and a replayed entry is cleaned and capped again. This is a Vitest fallback because contract yaml cannot
-// express it: tts-service transitively imports `electron` (`#src/main/util/constants` reads `app.isPackaged` during
-// module evaluation), and contract mocks intercept unit calls, not module-load property reads on an npm package. The
-// provider registry, the selection grab and the History storage are replaced with fakes. Language detection runs for
-// real (tinyld), so the fixtures are full sentences.
+// audio: the text is prepared the way the settings say (cleaned and capped by default, only trimmed while the master
+// switch of the preprocessing is off, and its numbers formatted for the language of the voice that reads), the voice is
+// prepared before the selection is even read (the binding of the requested language, or the one auto-detect settled on
+// last time), the status moves LISTENING, SYNTHESIZING, READING and only then to IDLE once the playback reports the end
+// of its own run; Stop no longer waits for a provider to finish cancelling but the next reading does; callbacks and
+// playback ends of superseded runs are ignored; failures surface as ERROR; prewarming skips providers that cannot
+// download voices. The History receives the text as it was read, never the cleaned one, and a replayed entry is prepared
+// again. This is a Vitest fallback because contract yaml cannot express it: tts-service transitively imports `electron`
+// (`#src/main/util/constants` reads `app.isPackaged` during module evaluation), and contract mocks intercept unit
+// calls, not module-load property reads on an npm package. The provider registry, the selection grab and the History
+// storage are replaced with fakes. Language detection runs for real (tinyld), so the fixtures are full sentences.
 import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -17,6 +18,8 @@ import {
   type LanguageBinding,
   MacPermission,
   type Settings,
+  type TextPreprocessing,
+  type TextPreprocessingStrategy,
   TtsProvider,
   TtsState,
   type TtsStatus,
@@ -140,16 +143,55 @@ const createSettings = (
     fallbackLang: params.fallbackLang ?? '',
     historyLimit: 5,
     languageBindings: params.bindings ?? [params.binding ?? createBinding()],
-    maxChars: params.maxChars ?? 6000,
     rate: params.rate ?? 1,
-    schemaVersion: 4,
+    schemaVersion: 5,
     shouldBleepWhileLoadingModel: true,
-    shouldCleanText: true,
     shouldCloseToTray: false,
     shouldStartHidden: true,
-    shouldStripBrackets: false,
     stopShortcut: '',
+    textPreprocessing: {
+      isEnabled: true,
+      isEnabledByStrategy: {
+        CAP_CHARACTERS: true,
+        DROP_BRACKET_CHARACTERS: true,
+        FORMAT_NUMBERS: false,
+        SHORTEN_LONG_PATHS: false,
+        SPEAK_TAGS: false,
+        SPLIT_CAMEL_CASE: false,
+        STRIP_BRACKET_CONTENT: false,
+        STRIP_CITATIONS: true,
+        STRIP_CODE_BLOCKS: true,
+        STRIP_DECORATIONS: true,
+        STRIP_EMAILS: true,
+        STRIP_IMAGES: true,
+        STRIP_INLINE_CODE: true,
+        STRIP_LIST_MARKERS: true,
+        STRIP_TAGS: true,
+        STRIP_URLS: true,
+        TIDY_WHITESPACE: true,
+        UNWRAP_LINKS: true,
+      },
+      longPathSegmentKeepCount: 2,
+      maxChars: params.maxChars ?? 6000,
+    },
     theme: 'system',
+  }
+}
+
+type TextPreprocessingPatch = Partial<Omit<TextPreprocessing, 'isEnabledByStrategy'>> & {
+  isEnabledByStrategy?: Partial<Record<TextPreprocessingStrategy, boolean>>
+}
+
+const withPreprocessing = (settings: Settings, patch: TextPreprocessingPatch): Settings => {
+  const { textPreprocessing } = settings
+
+  return {
+    ...settings,
+    textPreprocessing: {
+      ...textPreprocessing,
+      ...patch,
+      isEnabledByStrategy: { ...textPreprocessing.isEnabledByStrategy, ...(patch.isEnabledByStrategy ?? {}) },
+    },
   }
 }
 
@@ -504,6 +546,57 @@ describe('TtsService.speak', () => {
     expect(statesOf(statuses)).toEqual([TtsState.IDLE, TtsState.LISTENING, TtsState.SYNTHESIZING, TtsState.IDLE])
 
     void speaking
+  })
+})
+
+describe('TtsService.speak preprocessing', () => {
+  let provider: FakeProvider
+
+  let service: TtsServiceInstance
+
+  beforeEach(() => {
+    provider = createProvider()
+    registryMock.providerFor.mockImplementation(() => {
+      return provider
+    })
+    selectionMock.grab.mockResolvedValue('')
+    service = new TtsService()
+    service.markPlayerReady()
+  })
+
+  it('keeps a dotted number that the old cleaner mistook for a domain', async () => {
+    await service.speak({
+      lang: 'en',
+      settings: createSettings(),
+      shouldSkipHistory: true,
+      text: 'Pi is about 3.14 today.',
+    })
+
+    expect(provider.synthesize).toHaveBeenCalledWith(expect.objectContaining({ text: 'Pi is about 3.14 today.' }))
+  })
+
+  it('passes the raw text through whole and trimmed while preprocessing is off', async () => {
+    const longText = `<b>${'word '.repeat(3995).trim()}https://example.com</b>`
+    const settings = withPreprocessing(createSettings(), { isEnabled: false })
+
+    expect(longText).toHaveLength(20000)
+
+    await service.speak({ lang: 'en', settings, shouldSkipHistory: true, text: `  ${longText}  ` })
+
+    expect(provider.synthesize).toHaveBeenCalledWith(expect.objectContaining({ text: longText }))
+  })
+
+  it('formats numbers for the language of the voice that reads', async () => {
+    const settings = withPreprocessing(
+      createSettings({ binding: createBinding({ id: 'sr', langCode: 'sr', voice: 'MACOS/sr_voice' }) }),
+      { isEnabledByStrategy: { FORMAT_NUMBERS: true } },
+    )
+
+    await service.speak({ lang: 'sr', settings, shouldSkipHistory: true, text: 'Cena je 15,000.00 dinara.' })
+
+    expect(provider.synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Cena je 15000,00 dinara.', voice: 'MACOS/sr_voice' }),
+    )
   })
 })
 

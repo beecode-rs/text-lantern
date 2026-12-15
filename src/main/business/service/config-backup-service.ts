@@ -9,16 +9,24 @@ import { piperEngineSingleton } from '#src/main/lib/piper/engine'
 import { ttsProviderRegistrySingleton } from '#src/main/lib/tts/provider-registry'
 import { constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
+import { textPreprocessingUtil } from '#src/shared/text-preprocessing/text-preprocessing-util'
 import {
   type ConfigBackup,
   type LanguageBinding,
   type Settings,
+  type TextPreprocessing,
   type ThemePreference,
   TtsProvider,
 } from '#src/shared/types'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
 
 const VOICE_ID_PATTERN = /^([A-Z]+\/)?[\p{L}0-9_ ()-]+$/u
+
+type LegacyTextPreprocessing = {
+  cleanText?: boolean
+  maxChars?: number
+  stripBrackets?: boolean
+}
 
 type UnknownRecord = Record<string, unknown>
 
@@ -242,23 +250,14 @@ export class ConfigBackupService {
     if (this._isBoolean(params.settings.shouldBleepWhileLoadingModel)) {
       patch.shouldBleepWhileLoadingModel = params.settings.shouldBleepWhileLoadingModel
     }
-    if (this._isBoolean(params.settings.shouldCleanText)) {
-      patch.shouldCleanText = params.settings.shouldCleanText
-    }
     if (this._isBoolean(params.settings.shouldCloseToTray)) {
       patch.shouldCloseToTray = params.settings.shouldCloseToTray
-    }
-    if (this._isBoolean(params.settings.shouldStripBrackets)) {
-      patch.shouldStripBrackets = params.settings.shouldStripBrackets
     }
     if (this._isBoolean(params.settings.shouldStartHidden)) {
       patch.shouldStartHidden = params.settings.shouldStartHidden
     }
     if (this._isString(params.settings.theme)) {
       patch.theme = this._themeFromBackup({ theme: params.settings.theme })
-    }
-    if (this._isNumber(params.settings.maxChars)) {
-      patch.maxChars = Math.max(0, Math.floor(params.settings.maxChars))
     }
     if (this._isNumber(params.settings.historyLimit)) {
       patch.historyLimit = Math.max(0, Math.floor(params.settings.historyLimit))
@@ -267,8 +266,42 @@ export class ConfigBackupService {
     if (macOsVoiceLanguages !== undefined) {
       patch.macOsVoiceLanguages = macOsVoiceLanguages
     }
+    const textPreprocessing = this._textPreprocessingFromBackup({ settings: params.settings })
+    if (textPreprocessing !== undefined) {
+      patch.textPreprocessing = textPreprocessing
+    }
 
     return patch
+  }
+
+  protected _textPreprocessingFromBackup(params: { settings: UnknownRecord }): TextPreprocessing | undefined {
+    const { settings } = params
+    const defaults = constant().settings.defaultSettings.textPreprocessing
+    const raw: unknown = settings.textPreprocessing
+    if (this._isRecord(raw)) {
+      return textPreprocessingUtil.withDefaults({ defaults, raw })
+    }
+    const legacyFields = this._legacyTextPreprocessingFromBackup({ settings })
+    if (legacyFields === undefined) {
+      return undefined
+    }
+
+    return textPreprocessingUtil.fromLegacy({ defaults, legacy: legacyFields })
+  }
+
+  protected _legacyTextPreprocessingFromBackup(params: {
+    settings: UnknownRecord
+  }): LegacyTextPreprocessing | undefined {
+    const { settings } = params
+    const cleanText = this._optionalBooleanFromBackup({ value: settings.shouldCleanText })
+    const maxChars = this._optionalNumberFromBackup({ value: settings.maxChars })
+    const stripBrackets = this._optionalBooleanFromBackup({ value: settings.shouldStripBrackets })
+    const hasLegacyFields = cleanText !== undefined || maxChars !== undefined || stripBrackets !== undefined
+    if (!hasLegacyFields) {
+      return undefined
+    }
+
+    return { cleanText, maxChars, stripBrackets }
   }
 
   protected _languageBindingsFromBackup(params: { settings: UnknownRecord }): LanguageBinding[] | null {
@@ -361,6 +394,24 @@ export class ConfigBackupService {
 
   protected _isBoolean(value: unknown): value is boolean {
     return typeof value === 'boolean'
+  }
+
+  protected _optionalBooleanFromBackup(params: { value: unknown }): boolean | undefined {
+    const { value } = params
+    if (this._isBoolean(value)) {
+      return value
+    }
+
+    return undefined
+  }
+
+  protected _optionalNumberFromBackup(params: { value: unknown }): number | undefined {
+    const { value } = params
+    if (this._isNumber(value)) {
+      return value
+    }
+
+    return undefined
   }
 }
 

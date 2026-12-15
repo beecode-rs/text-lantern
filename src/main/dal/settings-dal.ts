@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import { constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
 import { pathUtil } from '#src/main/util/path-util'
-import { type LanguageBinding, type Settings, TtsProvider } from '#src/shared/types'
+import { textPreprocessingUtil } from '#src/shared/text-preprocessing/text-preprocessing-util'
+import { type LanguageBinding, type Settings, type TextPreprocessing, TtsProvider } from '#src/shared/types'
 import { DEFAULT_ENGLISH_VOICE_NAME, DEFAULT_SERBIAN_VOICE_NAME } from '#src/shared/voice/default-voice'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
 
@@ -20,7 +21,10 @@ interface LegacySettings {
   voiceEn?: string
   shortcuts?: LegacyShortcuts
   cleanText?: boolean
+  shouldCleanText?: boolean
   stripBrackets?: boolean
+  shouldStripBrackets?: boolean
+  maxChars?: number
   startHidden?: boolean
 }
 
@@ -57,7 +61,7 @@ export class SettingsDal {
 
   update(params: { patch: Partial<Settings> }): Settings {
     const patch = this._patchWithBindingRateDefaults({ patch: params.patch })
-    this._cache = { ...this._cache, ...patch }
+    this._cache = { ...this._cache, ...patch, ...this._mergedTextPreprocessing({ patch }) }
     this._persistSettingsToDisk()
     this._listeners.forEach((cb) => {
       cb()
@@ -72,6 +76,43 @@ export class SettingsDal {
     return () => {
       this._listeners.delete(cb)
     }
+  }
+
+  protected _mergedTextPreprocessing(params: { patch: Partial<Settings> }): Partial<Settings> {
+    const incoming = params.patch.textPreprocessing as Partial<TextPreprocessing> | undefined
+    if (incoming === undefined) {
+      return {}
+    }
+    const stored = this._cache.textPreprocessing
+    const merged = {
+      ...stored,
+      ...incoming,
+      isEnabledByStrategy: { ...stored.isEnabledByStrategy, ...incoming.isEnabledByStrategy },
+    }
+
+    return {
+      textPreprocessing: textPreprocessingUtil.withDefaults({ defaults: this.defaults.textPreprocessing, raw: merged }),
+    }
+  }
+
+  protected _migrateTextPreprocessing(params: {
+    defaults: TextPreprocessing
+    parsed: Partial<Settings> & LegacySettings
+  }): TextPreprocessing {
+    const { defaults, parsed } = params
+    const textPreprocessing: unknown = parsed.textPreprocessing
+    if (typeof textPreprocessing === 'object' && textPreprocessing !== null && !Array.isArray(textPreprocessing)) {
+      return textPreprocessingUtil.withDefaults({ defaults, raw: textPreprocessing })
+    }
+
+    return textPreprocessingUtil.fromLegacy({
+      defaults,
+      legacy: {
+        cleanText: parsed.shouldCleanText ?? parsed.cleanText,
+        maxChars: parsed.maxChars,
+        stripBrackets: parsed.shouldStripBrackets ?? parsed.stripBrackets,
+      },
+    })
   }
 
   protected _settingsFilePath(): string {
@@ -195,15 +236,13 @@ export class SettingsDal {
         defaults: defaults.macOsVoiceLanguages,
         raw: parsed.macOsVoiceLanguages,
       }),
-      maxChars: parsed.maxChars ?? defaults.maxChars,
       rate,
       schemaVersion: constant().settings.currentSchemaVersion,
       shouldBleepWhileLoadingModel: parsed.shouldBleepWhileLoadingModel ?? defaults.shouldBleepWhileLoadingModel,
-      shouldCleanText: parsed.shouldCleanText ?? parsed.cleanText ?? defaults.shouldCleanText,
       shouldCloseToTray: parsed.shouldCloseToTray ?? defaults.shouldCloseToTray,
       shouldStartHidden: parsed.shouldStartHidden ?? parsed.startHidden ?? defaults.shouldStartHidden,
-      shouldStripBrackets: parsed.shouldStripBrackets ?? parsed.stripBrackets ?? defaults.shouldStripBrackets,
       stopShortcut,
+      textPreprocessing: this._migrateTextPreprocessing({ defaults: defaults.textPreprocessing, parsed }),
       theme: parsed.theme ?? defaults.theme,
     }
   }

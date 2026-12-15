@@ -1,0 +1,46 @@
+subject: TextPreprocessorTidyWhitespace
+module: ./_tidy-whitespace.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'a  b' }]
+        result: 'a b'
+      - constructorParams: []
+        params: [{ text: "a\t\tb" }]
+        result: 'a b'
+      - constructorParams: []
+        params: [{ text: 'Visit  now.' }]
+        result: 'Visit now.'
+      - constructorParams: []
+        params: [{ text: 'a . b' }]
+        result: 'a. b'
+      - constructorParams: []
+        params: [{ text: 'a , b ; c : d ! e ?' }]
+        result: 'a, b; c: d! e?'
+      - constructorParams: []
+        params: [{ text: 'One source says so .' }]
+        result: 'One source says so.'
+      - constructorParams: []
+        params: [{ text: 'x   .   y' }]
+        result: 'x. y'
+      - constructorParams: []
+        params: [{ text: "a \n\n\n\n b" }]
+        result: "a\n\nb"
+      - constructorParams: []
+        params: [{ text: "\n  a  \n  b" }]
+        result: "\na\nb"
+      - constructorParams: []
+        params: [{ text: "x\n\t\n y" }]
+        result: "x\n\ny"
+      - constructorParams: []
+        params: [{ text: "a  \n \n  b" }]
+        result: "a\n\nb"

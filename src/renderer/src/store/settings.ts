@@ -1,16 +1,17 @@
 import { create } from 'zustand'
 
 import { api } from '#src/renderer/src/api'
-import type { Settings } from '#src/shared/types'
+import type { Settings, TextPreprocessing, TextPreprocessingPatch } from '#src/shared/types'
 
 interface SettingsStore {
   settings: Settings | null
   load: () => Promise<void>
   update: (patch: Partial<Settings>) => Promise<void>
+  updateTextPreprocessing: (patch: TextPreprocessingPatch) => Promise<void>
   replace: (s: Settings) => void
 }
 
-export const useSettingsStore = create<SettingsStore>((set) => ({
+export const useSettingsStore = create<SettingsStore>((set, get) => ({
   load: async () => {
     const s = await api.getSettings()
     set({ settings: s })
@@ -22,5 +23,21 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
   update: async (patch) => {
     const s = await api.updateSettings(patch)
     set({ settings: s })
+  },
+  updateTextPreprocessing: async (patch) => {
+    const { isEnabledByStrategy } = patch
+    const { settings } = get()
+    if (settings === null) {
+      return
+    }
+
+    const current = settings.textPreprocessing
+    const textPreprocessing: TextPreprocessing = {
+      ...current,
+      ...patch,
+      isEnabledByStrategy: { ...current.isEnabledByStrategy, ...(isEnabledByStrategy ?? {}) },
+    }
+    const updatedSettings = await api.updateSettings({ textPreprocessing })
+    set({ settings: updatedSettings })
   },
 }))

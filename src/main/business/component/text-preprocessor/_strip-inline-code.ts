@@ -1,0 +1,9 @@
+import type { TextPreprocessor } from '#src/main/business/component/text-preprocessor/index'
+
+export class TextPreprocessorStripInlineCode implements TextPreprocessor {
+  process(params: { text: string }): string {
+    const { text } = params
+
+    return text.replace(/`[^`\n]*`/g, '')
+  }
+}

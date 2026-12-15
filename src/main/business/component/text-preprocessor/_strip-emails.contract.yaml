@@ -1,0 +1,34 @@
+subject: TextPreprocessorStripEmails
+module: ./_strip-emails.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'a@b.c' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'Mail me at a.b+c@example.co.uk now' }]
+        result: 'Mail me at  now'
+      - constructorParams: []
+        params: [{ text: 'a@b.c and d@e.f' }]
+        result: ' and '
+      - constructorParams: []
+        params: [{ text: 'first.last+tag@sub.example.org' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'dot.@example.com' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'x@y' }]
+        result: 'x@y'
+      - constructorParams: []
+        params: [{ text: 'a@b.c.' }]
+        result: '.'

@@ -5,6 +5,7 @@ import { configBackupServiceSingleton } from '#src/main/business/service/config-
 import { permissionServiceSingleton } from '#src/main/business/service/permission-service'
 import { ttsServiceSingleton } from '#src/main/business/service/tts-service'
 import { updateServiceSingleton } from '#src/main/business/service/update-service'
+import { utteranceUseCase } from '#src/main/business/use-case/utterance-use-case'
 import { historyDalSingleton } from '#src/main/dal/history-dal'
 import { settingsDalSingleton } from '#src/main/dal/settings-dal'
 import { voiceModelDalSingleton } from '#src/main/dal/voice-model-dal'
@@ -47,6 +48,7 @@ const handledChannels = [
   'tts:playbackEnded',
   'tts:playerReady',
   'tts:previewVoice',
+  'text:preprocess',
   'shortcuts:reregister',
   'app:showSettings',
   'permissions:openMacSettingsPane',
@@ -209,6 +211,15 @@ export const ipcController = {
       void ttsServiceSingleton().previewVoice({ settings: settingsDalSingleton().get(), voice })
 
       return true
+    })
+    ipcMain.handle('text:preprocess', (_e, lang: Lang, text: string) => {
+      const preparedUtterance = utteranceUseCase.prepare({
+        lang,
+        settings: settingsDalSingleton().get(),
+        text,
+      })
+
+      return { langCode: preparedUtterance.langCode, text: preparedUtterance.text }
     })
 
     ipcMain.handle('shortcuts:reregister', () => {

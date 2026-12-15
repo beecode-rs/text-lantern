@@ -1,0 +1,42 @@
+subject: TextPreprocessorCapCharacters
+module: ./_cap-characters.ts
+subjectType: class
+constructor:
+  terms:
+    - params: [{ maxChars: 5 }]
+      result: { _maxChars: 5 }
+    - params: [{ maxChars: 0 }]
+      result: { _maxChars: 0 }
+methods:
+  process:
+    terms:
+      - constructorParams: [{ maxChars: 5 }]
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: [{ maxChars: 5 }]
+        params: [{ text: 'Hello' }]
+        result: 'Hello'
+      - constructorParams: [{ maxChars: 5 }]
+        params: [{ text: 'Hello world' }]
+        result: 'Hello …'
+      - constructorParams: [{ maxChars: 5 }]
+        params: [{ text: 'Hello!' }]
+        result: 'Hello …'
+      - constructorParams: [{ maxChars: 5 }]
+        params: [{ text: '  Hello  ' }]
+        result: 'Hello'
+      - constructorParams: [{ maxChars: 5 }]
+        params: [{ text: '  Hello world  ' }]
+        result: 'Hello …'
+      - constructorParams: [{ maxChars: 4 }]
+        params: [{ text: '  Hello  ' }]
+        result: 'Hell …'
+      - constructorParams: [{ maxChars: 4 }]
+        params: [{ text: 'Hi!' }]
+        result: 'Hi!'
+      - constructorParams: [{ maxChars: 0 }]
+        params: [{ text: 'Hello world' }]
+        result: 'Hello world'
+      - constructorParams: [{ maxChars: 0 }]
+        params: [{ text: '  Hello world  ' }]
+        result: 'Hello world'

@@ -1,7 +1,7 @@
 import { singletonPattern } from '@beecode/msh-util/singleton/pattern'
 import { EventEmitter } from 'node:events'
 
-import { TextService } from '#src/main/business/service/text-service'
+import { utteranceUseCase } from '#src/main/business/use-case/utterance-use-case'
 import { historyDalSingleton } from '#src/main/dal/history-dal'
 import { Selection, SelectionPermissionError } from '#src/main/lib/selection'
 import { ttsProviderRegistrySingleton } from '#src/main/lib/tts/provider-registry'
@@ -228,23 +228,22 @@ export class TtsService {
     runGeneration: number
     settings: Settings
   }): Promise<void> {
-    const { rawText, settings } = params
+    const { lang, rawText, settings } = params
     if (!this._hasText(rawText)) {
       this._emitIdle()
 
       return
     }
 
-    const cleaned = this._cleanTextIfEnabled({ settings, text: rawText })
-    if (!this._hasText(cleaned)) {
+    const preparedUtterance = utteranceUseCase.prepare({ lang, settings, text: rawText })
+    if (!this._hasText(preparedUtterance.text)) {
       this._emitIdle()
 
       return
     }
 
-    const capped = this._capTextToMaxLength({ maxChars: settings.maxChars, text: cleaned })
-    const binding = langUtil.resolveVoice({ lang: params.lang, settings, text: capped })
-    this._rememberAutoLangCode({ binding, lang: params.lang })
+    const { binding } = preparedUtterance
+    this._rememberAutoLangCode({ binding, lang })
 
     if (!binding) {
       this._emitTtsStatus({
@@ -277,7 +276,7 @@ export class TtsService {
       provider,
       runId: params.runGeneration,
       speed: this._resolveSpeed({ binding, globalRate: settings.rate }),
-      text: capped,
+      text: preparedUtterance.text,
       token,
       voice,
     })
@@ -383,25 +382,6 @@ export class TtsService {
     }
 
     return { error: this._selectionErrorMessage(error), state: TtsState.ERROR }
-  }
-
-  protected _cleanTextIfEnabled(params: { text: string; settings: Settings }): string {
-    if (params.settings.shouldCleanText) {
-      return new TextService().cleanText({
-        input: params.text,
-        shouldStripBrackets: params.settings.shouldStripBrackets,
-      })
-    }
-
-    return params.text.trim()
-  }
-
-  protected _capTextToMaxLength(params: { text: string; maxChars: number }): string {
-    if (params.maxChars > 0 && params.text.length > params.maxChars) {
-      return `${params.text.slice(0, params.maxChars)} …`
-    }
-
-    return params.text
   }
 
   protected _resolveSpeed(params: { binding: LanguageBinding; globalRate: number }): number {

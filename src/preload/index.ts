@@ -90,6 +90,9 @@ const api: TtsApi = {
   playerReady: () => {
     return ipcRenderer.invoke('tts:playerReady')
   },
+  preprocessText: (lang, text) => {
+    return ipcRenderer.invoke('text:preprocess', lang, text)
+  },
   previewVoice: (voice) => {
     return ipcRenderer.invoke('tts:previewVoice', voice)
   },

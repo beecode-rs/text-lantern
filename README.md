@@ -67,8 +67,13 @@ The titles link to each feature's section in [resource/docs/features.md](resourc
   macOS, the same ones Speak Selection (Option+Esc) uses, after the usual
   text cleaning. Limit them to the languages you care about and play a
   sample of each voice. Your macOS system voice is marked and keeps its rate.
-- **Speech settings**: reading-speed multiplier, loading bleep, text-cleaning
-  toggles, and a character cap.
+- **Speech settings**: reading-speed multiplier and loading bleep.
+- **Preprocessing**: the selection is prepared right before it is read, in
+  18 ordered steps with a switch each, behind one master switch. They remove
+  code, tags, links, URLs, e-mail addresses, citations, list markers and
+  brackets, shorten long paths, cap very long selections, and can format
+  numbers for the voice that reads. A preview shows what a reading would
+  speak.
 - **Backup & restore** — export shortcuts, settings, and the voice list to a
   JSON file and restore from one; missing voices re-download automatically.
 - **History** — recent readings with replay, per-item delete, and a retention
@@ -86,7 +91,7 @@ Done:
 - [x] macOS system voices (the Speak Selection voices) as a third voice source
 - [x] Language bindings with per-language voice, speed, and global shortcut
 - [x] Auto-detect language from the selected text (tinyld)
-- [x] Text cleaner (URLs, markdown, code, citations, brackets)
+- [x] Preprocessing: 18 ordered, individually switchable steps with a master switch and a preview (URLs, markdown, code, citations, brackets, numbers)
 - [x] Voice discovery & download from the Piper voice library
 - [x] Reading history with replay and retention
 - [x] Settings backup & restore (JSON export/import; missing voices re-download on restore)

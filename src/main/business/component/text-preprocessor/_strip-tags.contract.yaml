@@ -1,0 +1,37 @@
+subject: TextPreprocessorStripTags
+module: ./_strip-tags.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '<p>Hello</p>' }]
+        result: 'Hello'
+      - constructorParams: []
+        params: [{ text: '<a href="x">t</a>' }]
+        result: 't'
+      - constructorParams: []
+        params: [{ text: '<div class="a">Text</div>' }]
+        result: 'Text'
+      - constructorParams: []
+        params: [{ text: "Line<br/>\nnext" }]
+        result: "Line\nnext"
+      - constructorParams: []
+        params: [{ text: 'a <!-- comment --> b' }]
+        result: 'a  b'
+      - constructorParams: []
+        params: [{ text: '<\n>' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'a < b' }]
+        result: 'a < b'
+      - constructorParams: []
+        params: [{ text: '<>' }]
+        result: '<>'

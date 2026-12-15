@@ -1,0 +1,28 @@
+subject: TextPreprocessorDropBracketCharacters
+module: ./_drop-bracket-characters.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '(b)' }]
+        result: 'b'
+      - constructorParams: []
+        params: [{ text: 'a (b) [c] {d}' }]
+        result: 'a b c d'
+      - constructorParams: []
+        params: [{ text: 'A [note] stays' }]
+        result: 'A note stays'
+      - constructorParams: []
+        params: [{ text: 'no brackets' }]
+        result: 'no brackets'
+      - constructorParams: []
+        params: [{ text: '((' }]
+        result: ''

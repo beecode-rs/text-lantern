@@ -3,6 +3,8 @@ import { detect } from 'tinyld'
 import { languageCatalogSingleton } from '#src/shared/language/language-catalog'
 import type { Lang, LanguageBinding, Settings } from '#src/shared/types'
 
+const LANGUAGE_DETECTION_MAX_CHARS = 20000
+
 const TTS_LANGUAGE_CODES = new Set<string>(
   languageCatalogSingleton()
     .list()
@@ -21,7 +23,8 @@ export const langUtil = {
   },
 
   detectLang(params: { text: string }): string | null {
-    const code = detect(params.text)
+    const { text } = params
+    const code = detect(text.slice(0, LANGUAGE_DETECTION_MAX_CHARS))
     if (!TTS_LANGUAGE_CODES.has(code)) {
       return null
     }

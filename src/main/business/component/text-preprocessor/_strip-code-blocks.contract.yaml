@@ -1,0 +1,40 @@
+subject: TextPreprocessorStripCodeBlocks
+module: ./_strip-code-blocks.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '```code```' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'a ```code``` b' }]
+        result: 'a  b'
+      - constructorParams: []
+        params: [{ text: "a\n```js\nconst a = 1\n```\nb" }]
+        result: "a\n\nb"
+      - constructorParams: []
+        params: [{ text: "```\nmulti\nline\n``` tail" }]
+        result: ' tail'
+      - constructorParams: []
+        params: [{ text: '```a``` ```b```' }]
+        result: ' '
+      - constructorParams: []
+        params: [{ text: "```\n```" }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: "```\nunclosed" }]
+        result: "```\nunclosed"
+      - constructorParams: []
+        params: [{ text: '`single`' }]
+        result: '`single`'
+      - constructorParams: []
+        params: [{ text: '``' }]
+        result: '``'

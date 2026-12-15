@@ -1,0 +1,34 @@
+subject: TextPreprocessorStripBracketContent
+module: ./_strip-bracket-content.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '(b)' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'a (b) c' }]
+        result: 'a  c'
+      - constructorParams: []
+        params: [{ text: 'a [b] {c}' }]
+        result: 'a  '
+      - constructorParams: []
+        params: [{ text: 'x (y [z] w) v' }]
+        result: 'x  v'
+      - constructorParams: []
+        params: [{ text: 'a (b) (c) d' }]
+        result: 'a   d'
+      - constructorParams: []
+        params: [{ text: '(unclosed' }]
+        result: '(unclosed'
+      - constructorParams: []
+        params: [{ text: '((' }]
+        result: '(('

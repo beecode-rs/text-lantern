@@ -1,0 +1,31 @@
+subject: TextPreprocessorStripImages
+module: ./_strip-images.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '![alt](img.png)' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'a ![alt](img.png) b' }]
+        result: 'a  b'
+      - constructorParams: []
+        params: [{ text: '![a](x) ![b](y)' }]
+        result: ' '
+      - constructorParams: []
+        params: [{ text: '![](u)' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '![ alone' }]
+        result: '![ alone'
+      - constructorParams: []
+        params: [{ text: '[not image](u)' }]
+        result: '[not image](u)'

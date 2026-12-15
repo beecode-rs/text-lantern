@@ -81,8 +81,8 @@ come with macOS, the same ones the system's **Speak Selection** feature
 **Models → macOS**, pair it with its language in **Languages**, and read with
 your shortcut as with any other voice.
 
-The text goes through the same pipeline first: the selection is grabbed, the
-[text cleaner](#the-text-cleaner) runs, and the character cap is applied.
+The text goes through the same pipeline first: the selection is grabbed,
+[preprocessing](#preprocessing) runs, and the character cap is applied.
 Only then is the result handed to macOS, which turns it into audio with the
 `say` tool; Text Lantern plays that audio itself, like it does for Piper and
 Kokoro.
@@ -129,7 +129,8 @@ bar (so Stop interrupts it), and never lands in the History.
   one needs that voice installed on the Mac the backup is restored to.
 
 Option+Esc itself stays a macOS feature and always reads the raw selection.
-To get the text cleaner involved, use a Text Lantern shortcut instead.
+To run the text through [preprocessing](#preprocessing), use a Text Lantern
+shortcut instead.
 
 ## Models section
 
@@ -185,21 +186,100 @@ In **Settings → Speech**:
   at the engine; for a macOS system voice it scales the voice's words per
   minute. A per-language speed can override the global value.
 - **Loading bleep** — a short sound while the engine prepares the audio.
-- **Text-cleaning toggles** and a **character cap** for very long selections.
 
-## The text cleaner
+The text-cleaning steps and the character cap have their own screen: see
+[Preprocessing](#preprocessing).
 
-Before speaking, the text is cleaned (toggles in Settings → Speech):
+## Preprocessing
 
-- URLs (`https://…`, `www.…`, `example.com/path`) and e-mail addresses
-- Markdown: `[text](url)` → `text`, images `![…]()` gone,
-  `**bold**`/`__u__`/`~~s~~` stripped, headings & list markers dropped
-- Inline and fenced code blocks
-- Citation / reference markers (`[1]`, `[12, p. 3]`, `[citation needed]`)
-- HTML tags
-- Bracket characters `()[]{}` — by default the inner text is kept; *Strip
-  bracket content* deletes the content too
-- Extra whitespace and space-before-punctuation
+Before speaking, the selected text is prepared in up to 18 ordered steps,
+each with a switch of its own. The **Preprocessing** screen (its own entry in
+the sidebar, right after Settings) lists them in the order they run:
+
+1. **Speak tags**: reads a tag such as `<some-tag>` as "tag some-tag" and
+   drops its attributes
+2. **Remove code blocks**: removes fenced code blocks
+3. **Remove inline code**: removes `inline code`
+4. **Remove images**: removes Markdown images
+5. **Keep link text**: `[text](url)` becomes `text`
+6. **Remove tags**: removes HTML and XML tags
+7. **Remove e-mail addresses**
+8. **Remove URLs**: `https://…`, `www.…` and bare domains such as
+   `example.com/path`
+9. **Remove citations**: `[1]`, `[12, p. 3]`, `[citation needed]`
+10. **Remove list markers**: bullets, numbering, headings and quote markers
+11. **Remove bracketed content**: deletes the text inside `()[]{}` entirely
+12. **Remove bracket characters**: removes `()[]{}` but keeps the text inside
+13. **Remove Markdown decorations**: `* _ ~ | > #` become a space
+14. **Shorten long paths**: `/this/is/a/long/folder/path` becomes
+    `.../folder/path`; **Parts to keep** sets how many
+15. **Split camelCase**: `someStrangeText` becomes `some Strange Text`
+16. **Tidy whitespace**: collapses spaces, fixes space-before-punctuation and
+    tidies blank lines
+17. **Character cap**: cuts the text to a maximum number of characters and
+    marks the cut with ` …`; **Max characters** `0` means unlimited
+18. **Format numbers**: writes numbers the way the reading voice expects, for
+    example `15.000` as `15000`
+
+By default **Remove bracketed content** and the four newer steps (**Speak
+tags**, **Shorten long paths**, **Split camelCase**, **Format numbers**) are
+off; every other step is on, with a cap of 6000 characters.
+
+**Master switch.** **Preprocess text before reading** turns every step off at
+once. Off, the selection is read exactly as copied; the switches underneath
+are kept, and the steps are disabled until it is on again.
+
+**The order matters.** Each step sees what the previous one left behind.
+**Speak tags** runs before **Remove tags** (with both on, every named tag is
+announced), the two rewrites (**Shorten long paths**, **Split camelCase**)
+come once everything removable is gone, and **Format numbers** runs last,
+because it needs the voice.
+
+**Format numbers follows the voice.** Thousands separators are always
+removed: a single separator with one to three digits before it and exactly
+three after is one, so `15.000` and `1,000` are read as `15000` and `1000`,
+unless the number starts with `0` (`0.500` stays a decimal). The decimal
+separator is written the way the voice that reads expects it: `15,000.00`
+becomes `15000,00` for a Serbian voice and `15000.00` for an English one,
+and `3.14159` becomes `3,14159` in Serbian. A language the step has no rule
+for keeps the separator the number came with, and so does a text for which
+no voice is found. Anything that is not safely a number is left alone: a
+date (`15.03.2024`), a version (`1.2.3`), an address (`192.168.1.1`), a time
+(`12:30`), and a number that touches a letter (`A15.000`).
+
+Because the voice decides, the step runs after the voice has been chosen.
+With the auto-detect shortcut the language is detected from the text that
+remains after the other 17 steps. The language of the binding counts, not
+that of the voice: a Croatian voice bound to Serbian formats for Serbian,
+and the English shortcut formats for English whatever the text.
+
+**Preview.** Under **Preview** on the same screen, pick a language
+(Auto-detect or any language with a binding; its voice does not need to be
+downloaded), paste text and press **Test text cleanup**. The result is what
+a reading would speak with the switches as they are set right now. It comes
+from the same code as a real reading, only without speaking. When a voice
+is found, the caption under the result names its language.
+
+**Numbers survive the cleaning.** Three steps used to eat numbers and no
+longer do. **Remove URLs** leaves a bare domain alone when its last part
+starts with a digit, so `3.14`, `1.5`, `v1.2.3` and `192.168.1.1` stay (a
+domain such as `3m.com` is still removed). **Remove list markers** drops a
+numbered marker only when a space follows it, so a line that starts with
+`3.14 is pi` or `15.000 din` is kept whole. The **character cap** trims the
+text before it measures.
+
+**Edge cases.**
+
+- A dotted word whose last part starts with a letter, such as `index.ts`,
+  `name.txt` or `1.item`, still counts as a bare domain and is removed by
+  **Remove URLs**. Turn that step off to keep such words whole.
+- When nothing is left after preprocessing (a selection that is only a URL,
+  for example), nothing is read.
+- An upgrade carries the former **Clean text** switch and **Strip bracket
+  content** setting over step by step: the steps the old cleaner ran are on,
+  the four new ones are off, and the old character cap is **Character cap**
+  with its value. Apart from the three corrections above, a reading sounds
+  as before.
 
 ## Window settings
 
@@ -222,11 +302,11 @@ Mac.
 Recent readings with replay, per-item delete, and a retention limit that caps
 how many entries are kept.
 
-An entry keeps the text as it was copied, before the
-[text cleaner](#the-text-cleaner) and the character cap run, so the History
-shows the original. **Replay** sends that original through the same cleaning
-and cap again, with the settings current at that moment and the voice now
-bound to the entry's language, and it does not add a second entry.
+An entry keeps the text as it was copied, before
+[preprocessing](#preprocessing) runs, so the History shows the original.
+**Replay** sends that original through the same steps again, with the
+settings current at that moment and the voice now bound to the entry's
+language, and it does not add a second entry.
 
 ## Test & Now Playing
 

@@ -1,15 +1,24 @@
 // Supplements: no lang-util.contract.yaml exists for this module on purpose.
 // Covers: how a reading picks its language binding, in particular the fallback to a binding of an interchangeable
 // language (Serbian, Croatian, Bosnian and Montenegrin) when the detected or requested language has no binding of
-// its own, while an exact binding always wins and unrelated languages are never substituted; and how the voice of the
-// next reading is predicted before its text exists. This is a Vitest
+// its own, while an exact binding always wins and unrelated languages are never substituted; that the detector is
+// handed at most the first 20000 characters of the text, since the character cap is optional now; and how the voice
+// of the next reading is predicted before its text exists. This is a Vitest
 // fallback because contract yaml cannot load this subject: the module imports
 // `#src/shared/language/language-catalog`, which the contract runner cannot resolve outside Vite's pipeline.
-// Language detection runs for real (tinyld), so the fixtures are full sentences.
-import { describe, expect, it } from 'vitest'
+// Language detection runs for real (tinyld), so the fixtures are full sentences; the detector is wrapped in a
+// pass-through spy so that a test can see how much of the text it was handed.
+import { detect } from 'tinyld'
+import { describe, expect, it, vi } from 'vitest'
 
 import { langUtil } from '#src/main/util/lang-util'
 import { type LanguageBinding, type Settings } from '#src/shared/types'
+
+vi.mock('tinyld', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('tinyld')>()
+
+  return { ...actual, detect: vi.fn(actual.detect) }
+})
 
 const SERBIAN_CYRILLIC =
   'Данас је леп дан и сунце сија над Београдом. Волим да читам књиге уз кафу ујутру и вечери, када је тихо.'
@@ -33,15 +42,37 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
     fallbackLang: params.fallbackLang ?? '',
     historyLimit: 5,
     languageBindings: params.bindings,
-    maxChars: 6000,
     rate: 1,
-    schemaVersion: 4,
+    schemaVersion: 5,
     shouldBleepWhileLoadingModel: true,
-    shouldCleanText: true,
     shouldCloseToTray: false,
     shouldStartHidden: true,
-    shouldStripBrackets: false,
     stopShortcut: '',
+    textPreprocessing: {
+      isEnabled: true,
+      isEnabledByStrategy: {
+        CAP_CHARACTERS: true,
+        DROP_BRACKET_CHARACTERS: true,
+        FORMAT_NUMBERS: false,
+        SHORTEN_LONG_PATHS: false,
+        SPEAK_TAGS: false,
+        SPLIT_CAMEL_CASE: false,
+        STRIP_BRACKET_CONTENT: false,
+        STRIP_CITATIONS: true,
+        STRIP_CODE_BLOCKS: true,
+        STRIP_DECORATIONS: true,
+        STRIP_EMAILS: true,
+        STRIP_IMAGES: true,
+        STRIP_INLINE_CODE: true,
+        STRIP_LIST_MARKERS: true,
+        STRIP_TAGS: true,
+        STRIP_URLS: true,
+        TIDY_WHITESPACE: true,
+        UNWRAP_LINKS: true,
+      },
+      longPathSegmentKeepCount: 2,
+      maxChars: 6000,
+    },
     theme: 'system',
   }
 }
@@ -63,6 +94,18 @@ describe('langUtil.detectLang', () => {
     expect(langUtil.detectLang({ text: SERBIAN_CYRILLIC })).toBe('sr')
 
     expect(langUtil.detectLang({ text: ENGLISH })).toBe('en')
+  })
+
+  it('hands the detector at most the first 20000 characters', () => {
+    const longText = `${ENGLISH} `.repeat(200)
+
+    expect(langUtil.detectLang({ text: longText })).toBe('en')
+    expect(vi.mocked(detect)).toHaveBeenLastCalledWith(longText.slice(0, 20000))
+  })
+
+  it('hands the detector a short text whole', () => {
+    expect(langUtil.detectLang({ text: ENGLISH })).toBe('en')
+    expect(vi.mocked(detect)).toHaveBeenLastCalledWith(ENGLISH)
   })
 })
 

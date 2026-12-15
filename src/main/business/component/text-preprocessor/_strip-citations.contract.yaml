@@ -1,0 +1,70 @@
+subject: TextPreprocessorStripCitations
+module: ./_strip-citations.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '[1]' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'One source says so [1].' }]
+        result: 'One source says so .'
+      - constructorParams: []
+        params: [{ text: "As shown in [12, p. 3] and [3\u20135] too." }]
+        result: 'As shown in  and  too.'
+      - constructorParams: []
+        params: [{ text: 'Agreed [1, 2][7].' }]
+        result: 'Agreed .'
+      - constructorParams: []
+        params: [{ text: 'Doubtful [citation needed] indeed.' }]
+        result: 'Doubtful  indeed.'
+      - constructorParams: []
+        params: [{ text: '[CITATION NEEDED]' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '[edit] [sic] [ref] [fn 1] [note 2] [nb 3]' }]
+        result: '     '
+      - constructorParams: []
+        params: [{ text: 'See [4] here.' }]
+        result: 'See  here.'
+      - constructorParams: []
+        params: [{ text: '[ 2 ]' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: 'A [note] and [hello 1] stay.' }]
+        result: 'A [note] and [hello 1] stay.'
+      - constructorParams: []
+        params: [{ text: '[1' }]
+        result: '[1'
+      - constructorParams: []
+        params:
+          - text: &unclosed >-
+              [1 see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+              see the notes below for more
+        result: *unclosed

@@ -1,0 +1,34 @@
+subject: TextPreprocessorStripDecorations
+module: ./_strip-decorations.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '*b*' }]
+        result: ' b '
+      - constructorParams: []
+        params: [{ text: 'a *b* _c_ ~d~ | e | # f' }]
+        result: 'a  b   c   d    e     f'
+      - constructorParams: []
+        params: [{ text: '# Heading' }]
+        result: '  Heading'
+      - constructorParams: []
+        params: [{ text: 'a|b' }]
+        result: 'a b'
+      - constructorParams: []
+        params: [{ text: 'plain' }]
+        result: 'plain'
+      - constructorParams: []
+        params: [{ text: 'my_var' }]
+        result: 'my var'
+      - constructorParams: []
+        params: [{ text: '__bold__' }]
+        result: '  bold  '
