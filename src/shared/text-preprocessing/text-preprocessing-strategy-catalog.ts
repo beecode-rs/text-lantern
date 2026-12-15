@@ -67,6 +67,13 @@ export class TextPreprocessingStrategyCatalog {
         label: 'Remove citations',
       },
       {
+        description:
+          'Ends a heading, paragraph or list item that has no closing punctuation with a period, so the voice pauses before the next one.',
+        id: TextPreprocessingStrategy.TERMINATE_LINES,
+        isLanguageDependent: false,
+        label: 'End lines with a period',
+      },
+      {
         description: 'Removes bullets, numbering, headings and quote markers.',
         id: TextPreprocessingStrategy.STRIP_LIST_MARKERS,
         isLanguageDependent: false,

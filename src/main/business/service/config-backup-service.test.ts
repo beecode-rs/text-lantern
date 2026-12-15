@@ -110,6 +110,7 @@ const FLIPPED_TEXT_PREPROCESSING: TextPreprocessing = {
     [TextPreprocessingStrategy.STRIP_LIST_MARKERS]: false,
     [TextPreprocessingStrategy.STRIP_TAGS]: false,
     [TextPreprocessingStrategy.STRIP_URLS]: false,
+    [TextPreprocessingStrategy.TERMINATE_LINES]: false,
     [TextPreprocessingStrategy.TIDY_WHITESPACE]: false,
     [TextPreprocessingStrategy.UNWRAP_LINKS]: false,
   },

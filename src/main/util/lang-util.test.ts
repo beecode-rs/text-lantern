@@ -67,6 +67,7 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
         STRIP_LIST_MARKERS: true,
         STRIP_TAGS: true,
         STRIP_URLS: true,
+        TERMINATE_LINES: true,
         TIDY_WHITESPACE: true,
         UNWRAP_LINKS: true,
       },

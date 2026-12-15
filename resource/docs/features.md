@@ -164,6 +164,15 @@ Reading works by sending a Cmd+C (macOS) to copy the selected text; the
 clipboard is saved and restored around the grab, so your clipboard isn't
 disturbed.
 
+When the app being copied from puts rich text (HTML) on the clipboard, as
+browsers do, the text is taken from its structure rather than from the plain
+text. A heading, a paragraph and a table row each become a block of their own,
+a list item becomes a line led by a bullet or its number, and scripts, styles
+and hidden elements are left out. The rich text is used only while it carries
+at least half of what the plain text carries; otherwise the plain text is read
+as before. Either way the result goes through
+[preprocessing](#preprocessing) like any other selection.
+
 A few apps copy the selection by themselves and leave Cmd+C with nothing to
 do. [Tmux Companion](https://github.com/beecode-rs/tmux-companion) is one of
 them: releasing the mouse already puts the selected text on the clipboard, and
@@ -192,7 +201,7 @@ The text-cleaning steps and the character cap have their own tab: see
 
 ## Preprocessing
 
-Before speaking, the selected text is prepared in up to 18 ordered steps,
+Before speaking, the selected text is prepared in up to 19 ordered steps,
 each with a switch of its own. The **Preprocessing** tab of **Settings**
 (**Settings → Preprocessing**, right after **Speech**) lists them in the order
 they run:
@@ -208,18 +217,21 @@ they run:
 8. **Remove URLs**: `https://…`, `www.…` and bare domains such as
    `example.com/path`
 9. **Remove citations**: `[1]`, `[12, p. 3]`, `[citation needed]`
-10. **Remove list markers**: bullets, numbering, headings and quote markers
-11. **Remove bracketed content**: deletes the text inside `()[]{}` entirely
-12. **Remove bracket characters**: removes `()[]{}` but keeps the text inside
-13. **Remove Markdown decorations**: `* _ ~ | > #` become a space
-14. **Shorten long paths**: `/this/is/a/long/folder/path` becomes
+10. **End lines with a period**: ends a heading, paragraph or list item that
+    has no closing punctuation with a period, so the voice pauses before the
+    next line
+11. **Remove list markers**: bullets, numbering, headings and quote markers
+12. **Remove bracketed content**: deletes the text inside `()[]{}` entirely
+13. **Remove bracket characters**: removes `()[]{}` but keeps the text inside
+14. **Remove Markdown decorations**: `* _ ~ | > #` become a space
+15. **Shorten long paths**: `/this/is/a/long/folder/path` becomes
     `.../folder/path`; **Parts to keep** sets how many
-15. **Split camelCase**: `someStrangeText` becomes `some Strange Text`
-16. **Tidy whitespace**: collapses spaces, fixes space-before-punctuation and
+16. **Split camelCase**: `someStrangeText` becomes `some Strange Text`
+17. **Tidy whitespace**: collapses spaces, fixes space-before-punctuation and
     tidies blank lines
-17. **Character cap**: cuts the text to a maximum number of characters and
+18. **Character cap**: cuts the text to a maximum number of characters and
     marks the cut with ` …`; **Max characters** `0` means unlimited
-18. **Format numbers**: writes numbers the way the reading voice expects, for
+19. **Format numbers**: writes numbers the way the reading voice expects, for
     example `15.000` as `15000`
 
 By default **Remove bracketed content** and the four newer steps (**Speak
@@ -232,9 +244,22 @@ are kept, and the steps are disabled until it is on again.
 
 **The order matters.** Each step sees what the previous one left behind.
 **Speak tags** runs before **Remove tags** (with both on, every named tag is
-announced), the two rewrites (**Shorten long paths**, **Split camelCase**)
-come once everything removable is gone, and **Format numbers** runs last,
-because it needs the voice.
+announced), **End lines with a period** runs before **Remove list markers** so
+that it can still see the bullets, the two rewrites (**Shorten long paths**,
+**Split camelCase**) come once everything removable is gone, and **Format
+numbers** runs last, because it needs the voice.
+
+**Why lines end with a period.** A voice pauses at sentence punctuation, and
+a heading or list item copied from a web page usually has none. Without it the
+macOS voices treat a line break as a plain space, so a heading, the paragraph
+under it and the list below read as one sentence; Piper separates the lines
+but gives only a short gap and no falling tone at the end (Kokoro pauses at a
+line break by itself). **End lines with a period** closes each line that ends
+a unit: the next line is blank, starts with a list marker or a Markdown
+heading, or there is no next line. A line in the middle of a wrapped paragraph
+is left alone, and so is a line that already ends with `.` `!` `?` `…` `:` `;`
+or `,`, or with a symbol such as `=` or `{`, so code stays readable. The
+period counts toward the **Character cap**.
 
 **Format numbers follows the voice.** Thousands separators are always
 removed: a single separator with one to three digits before it and exactly
@@ -250,7 +275,7 @@ date (`15.03.2024`), a version (`1.2.3`), an address (`192.168.1.1`), a time
 
 Because the voice decides, the step runs after the voice has been chosen.
 With the auto-detect shortcut the language is detected from the text that
-remains after the other 17 steps. The language of the binding counts, not
+remains after the other 18 steps. The language of the binding counts, not
 that of the voice: a Croatian voice bound to Serbian formats for Serbian,
 and the English shortcut formats for English whatever the text.
 
@@ -266,8 +291,9 @@ longer do. **Remove URLs** leaves a bare domain alone when its last part
 starts with a digit, so `3.14`, `1.5`, `v1.2.3` and `192.168.1.1` stay (a
 domain such as `3m.com` is still removed). **Remove list markers** drops a
 numbered marker only when a space follows it, so a line that starts with
-`3.14 is pi` or `15.000 din` is kept whole. The **character cap** trims the
-text before it measures.
+`3.14 is pi` or `15.000 din` is kept whole, and it also removes the bullet
+characters browsers put on the clipboard (`• ◦ ▪ ● ‣ ·`) and a dash that
+opens a line. The **character cap** trims the text before it measures.
 
 **Edge cases.**
 

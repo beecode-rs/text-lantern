@@ -168,6 +168,7 @@ const createSettings = (
         STRIP_LIST_MARKERS: true,
         STRIP_TAGS: true,
         STRIP_URLS: true,
+        TERMINATE_LINES: true,
         TIDY_WHITESPACE: true,
         UNWRAP_LINKS: true,
       },
@@ -350,7 +351,21 @@ describe('TtsService.speak', () => {
 
     await service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true })
 
-    expect(provider.synthesize).toHaveBeenCalledWith(expect.objectContaining({ text: 'newly selected text' }))
+    expect(provider.synthesize).toHaveBeenCalledWith(expect.objectContaining({ text: 'newly selected text.' }))
+  })
+
+  it('reads a copied web page heading and list as separate sentences', async () => {
+    selectionMock.grab.mockResolvedValue(
+      'Why choose us\n\nOur product is fast and reliable\n\n\u2022 First benefit here\n\u2022 Second benefit here',
+    )
+
+    await service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true })
+
+    expect(provider.synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Why choose us.\n\nOur product is fast and reliable.\n\nFirst benefit here.\nSecond benefit here.',
+      }),
+    )
   })
 
   it('reports ERROR with the provider message when the voice cannot be made ready', async () => {

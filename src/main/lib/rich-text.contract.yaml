@@ -1,0 +1,141 @@
+subject: RichText
+module: ./rich-text.ts
+subjectType: class
+constructor:
+  terms: []
+methods:
+  htmlToText:
+    terms:
+      - constructorParams: []
+        params: [{ html: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ html: '   ' }]
+        result: ''
+      - constructorParams: []
+        params: [{ html: 'Plain text only' }]
+        result: 'Plain text only'
+      - constructorParams: []
+        params: [{ html: '<b>Fish</b> &amp; <i>chips</i>' }]
+        result: 'Fish & chips'
+      - constructorParams: []
+        params:
+          [
+            {
+              html: '<meta charset=''utf-8''><h2 style="color: red">Why choose us</h2><p>Our product is <b>fast</b> and reliable</p><ul><li>First benefit here</li><li>Second benefit here</li></ul>',
+            },
+          ]
+        result: "Why choose us\n\nOur product is fast and reliable\n\n\u2022 First benefit here\n\u2022 Second benefit here"
+      - constructorParams: []
+        params: [{ html: '<ol><li>Step one</li><li>Step two</li></ol>' }]
+        result: "1. Step one\n2. Step two"
+      - constructorParams: []
+        params: [{ html: '<ol start="3"><li>Third</li><li>Fourth</li></ol>' }]
+        result: "3. Third\n4. Fourth"
+      - constructorParams: []
+        params: [{ html: "<ol start='5'><li>Five</li></ol>" }]
+        result: '5. Five'
+      - constructorParams: []
+        params: [{ html: '<ol><li>One<ul><li>Inner</li></ul></li><li>Two</li></ol>' }]
+        result: "1. One\n\u2022 Inner\n2. Two"
+      - constructorParams: []
+        params: [{ html: '<ul><li><p>Loose item</p><p>Second paragraph</p></li><li>Next</li></ul>' }]
+        result: "\u2022 Loose item Second paragraph\n\u2022 Next"
+      - constructorParams: []
+        params: [{ html: '<table><tr><th>Name</th><th>Age</th></tr><tr><td>Ann</td><td>30</td></tr></table>' }]
+        result: "Name, Age\nAnn, 30"
+      - constructorParams: []
+        params:
+          [
+            {
+              html: '<p>Before</p><script>alert("<p>x</p>")</script><style>p { color: red }</style><noscript>no js</noscript><p>After</p>',
+            },
+          ]
+        result: "Before\n\nAfter"
+      - constructorParams: []
+        params: [{ html: '<html><head><title>Page title</title></head><body><p>Body</p></body></html>' }]
+        result: 'Body'
+      - constructorParams: []
+        params:
+          [
+            {
+              html: '<p>Shown</p><span hidden>Hidden <b>text</b></span><p style="display: none;">Never</p><p>More</p>',
+            },
+          ]
+        result: "Shown\n\nMore"
+      - constructorParams: []
+        params: [{ html: '<div hidden><div>gone</div>still gone</div><p>Kept</p>' }]
+        result: 'Kept'
+      - constructorParams: []
+        params: [{ html: '<p>A</p><!-- <p>commented out</p> --><p>B</p>' }]
+        result: "A\n\nB"
+      - constructorParams: []
+        params: [{ html: 'Line one<br>Line two<br/>Line three' }]
+        result: "Line one\nLine two\nLine three"
+      - constructorParams: []
+        params:
+          [
+            {
+              html: 'Tom &amp; Jerry &#38; friends &#x26; co &lt;b&gt; caf&eacute; 5 &lt; 6 &copy; &unknown;',
+            },
+          ]
+        result: 'Tom & Jerry & friends & co <b> café 5 < 6 © &unknown;'
+      - constructorParams: []
+        params: [{ html: 'a &#xZZ; b &#1114112; c &#65; d' }]
+        result: 'a &#xZZ; b &#1114112; c A d'
+      - constructorParams: []
+        params: [{ html: '<div>Paragraph one</div><div>Paragraph <span>a</span> <span>b</span></div>' }]
+        result: "Paragraph one\n\nParagraph a b"
+      - constructorParams: []
+        params: [{ html: '5 < 6 and a <3 hearts' }]
+        result: '5 < 6 and a <3 hearts'
+      - constructorParams: []
+        params: [{ html: '<a href="x?a>b" title=''a > b''>Link</a>' }]
+        result: 'Link'
+      - constructorParams: []
+        params: [{ html: '<html><head></head><body><!--StartFragment--><h1>Title</h1><p>Text</p><!--EndFragment--></body></html>' }]
+        result: "Title\n\nText"
+      - constructorParams: []
+        params: [{ html: '<P>Big</P><BR><LI>Item' }]
+        result: "Big\n\nItem"
+      - constructorParams: []
+        params: [{ html: "<p>Line   one\n\t spaced&nbsp;end</p>" }]
+        result: 'Line one spaced end'
+      - constructorParams: []
+        params: [{ html: 'A<hr>B' }]
+        result: "A\n\nB"
+      - constructorParams: []
+        params: [{ html: '<dl><dt>Term</dt><dd>Definition</dd></dl>' }]
+        result: "Term\nDefinition"
+      - constructorParams: []
+        params: [{ html: '<figure><img src="x.png" alt="ignored"><figcaption>A caption</figcaption></figure>' }]
+        result: 'A caption'
+      - constructorParams: []
+        params: [{ html: '<label>City</label><select><option>Belgrade</option></select><textarea>draft</textarea><button>Send</button>' }]
+        result: 'CitySend'
+      - constructorParams: []
+        params: [{ html: '<p>a</p> <b' }]
+        result: "a\n\n<b"
+  richTextToText:
+    terms:
+      - constructorParams: []
+        params: [{ html: '', text: 'Plain' }]
+        result: 'Plain'
+      - constructorParams: []
+        params: [{ html: '<h2>Why choose us</h2><ul><li>First</li></ul>', text: "Why choose us\n\u2022 First" }]
+        result: "Why choose us\n\n\u2022 First"
+      - constructorParams: []
+        params: [{ html: '<p>ab</p>', text: 'abcd' }]
+        result: 'ab'
+      - constructorParams: []
+        params: [{ html: '<p>ab</p>', text: 'abcde' }]
+        result: 'abcde'
+      - constructorParams: []
+        params: [{ html: '<div></div>', text: 'Only plain' }]
+        result: 'Only plain'
+      - constructorParams: []
+        params: [{ html: '<p>Same words</p>', text: 'Same words' }]
+        result: 'Same words'
+      - constructorParams: []
+        params: [{ html: '<p>Only rich</p>', text: '' }]
+        result: 'Only rich'

@@ -9,6 +9,8 @@
 // systemPreferences, plus `#src/main/util/constants` reading `app.isPackaged` during module evaluation), and contract
 // mocks intercept unit calls, not module-load property reads on an npm package. `child_process.execFile` is replaced,
 // so no script runs and no keystroke is ever sent; the platform is pinned to macOS so `grab()` takes this path.
+// When the clipboard also carries HTML, the text comes from its structure: a heading, a paragraph and a list item
+// each become their own line, as long as the HTML keeps at least half of what the plain text carries.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MacPermission } from '#src/shared/types'
@@ -19,6 +21,7 @@ const childProcessMock = vi.hoisted(() => {
 
 const clipboardMock = vi.hoisted(() => {
   return {
+    read: vi.fn<() => Promise<Electron.ClipboardItem[]>>(),
     readText: vi.fn<() => Promise<string>>(),
     writeText: vi.fn<(text: string) => Promise<void>>(),
   }
@@ -95,9 +98,17 @@ const capturedScript = (index: number): string => {
   return fakeProcess.stdin.end.mock.calls[0]?.[0]
 }
 
+const clipboardItemWithHtml = (html: string): Electron.ClipboardItem => {
+  return {
+    getType: vi.fn(() => Promise.resolve(new Blob([html], { type: 'text/html' }))),
+    types: ['text/html', 'text/plain'],
+  } as unknown as Electron.ClipboardItem
+}
+
 describe('Selection.grab on macOS', () => {
   beforeEach(() => {
     Object.defineProperty(process, 'platform', { value: 'darwin' })
+    clipboardMock.read.mockResolvedValue([])
     clipboardMock.readText.mockResolvedValue('')
     clipboardMock.writeText.mockResolvedValue(undefined)
     systemPreferencesMock.isTrustedAccessibilityClient.mockReturnValue(true)
@@ -114,6 +125,35 @@ describe('Selection.grab on macOS', () => {
 
     await expect(new Selection().grab()).resolves.toBe('newly selected text')
     expect(clipboardMock.writeText).toHaveBeenCalledExactlyOnceWith('earlier copy')
+  })
+
+  it('reads the text from the structure of the HTML the frontmost app put on the clipboard', async () => {
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.google.Chrome', hasPasteboardChanged: true }) }])
+    clipboardMock.readText
+      .mockResolvedValueOnce('earlier copy')
+      .mockResolvedValueOnce('Why choose us\nFirst benefit\nSecond benefit')
+    clipboardMock.read.mockResolvedValue([
+      clipboardItemWithHtml('<h2>Why choose us</h2><ul><li>First benefit</li><li>Second benefit</li></ul>'),
+    ])
+
+    await expect(new Selection().grab()).resolves.toBe('Why choose us\n\n\u2022 First benefit\n\u2022 Second benefit')
+    expect(clipboardMock.writeText).toHaveBeenCalledExactlyOnceWith('earlier copy')
+  })
+
+  it('reads the plain text when the HTML on the clipboard lost most of it', async () => {
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.apple.Safari', hasPasteboardChanged: true }) }])
+    clipboardMock.readText.mockResolvedValueOnce('').mockResolvedValueOnce('A plain text selection with many words')
+    clipboardMock.read.mockResolvedValue([clipboardItemWithHtml('<p>Short</p>')])
+
+    await expect(new Selection().grab()).resolves.toBe('A plain text selection with many words')
+  })
+
+  it('reads the plain text when the HTML on the clipboard cannot be read', async () => {
+    mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.apple.Safari', hasPasteboardChanged: true }) }])
+    clipboardMock.readText.mockResolvedValueOnce('').mockResolvedValueOnce('fallback text')
+    clipboardMock.read.mockRejectedValue(new Error('clipboard busy'))
+
+    await expect(new Selection().grab()).resolves.toBe('fallback text')
   })
 
   it('reads the text already on the clipboard when the app copies its selection itself and Cmd+C changes nothing', async () => {

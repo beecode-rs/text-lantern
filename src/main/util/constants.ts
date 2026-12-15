@@ -55,6 +55,7 @@ export const constant = singletonPattern(() => {
         [TextPreprocessingStrategy.STRIP_LIST_MARKERS]: true,
         [TextPreprocessingStrategy.STRIP_TAGS]: true,
         [TextPreprocessingStrategy.STRIP_URLS]: true,
+        [TextPreprocessingStrategy.TERMINATE_LINES]: true,
         [TextPreprocessingStrategy.TIDY_WHITESPACE]: true,
         [TextPreprocessingStrategy.UNWRAP_LINKS]: true,
       },

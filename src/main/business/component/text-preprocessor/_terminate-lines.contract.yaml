@@ -1,0 +1,100 @@
+subject: TextPreprocessorTerminateLines
+module: ./_terminate-lines.ts
+subjectType: class
+constructor:
+  terms:
+    - params: []
+      result: {}
+methods:
+  process:
+    terms:
+      - constructorParams: []
+        params: [{ text: '' }]
+        result: ''
+      - constructorParams: []
+        params: [{ text: '   ' }]
+        result: '   '
+      - constructorParams: []
+        params: [{ text: 'Heading' }]
+        result: 'Heading.'
+      - constructorParams: []
+        params: [{ text: 'Trailing spaces  ' }]
+        result: 'Trailing spaces.'
+      - constructorParams: []
+        params: [{ text: 'Already ends.' }]
+        result: 'Already ends.'
+      - constructorParams: []
+        params: [{ text: 'Question?' }]
+        result: 'Question?'
+      - constructorParams: []
+        params: [{ text: 'Ellipsis…' }]
+        result: 'Ellipsis…'
+      - constructorParams: []
+        params: [{ text: 'Lead-in:' }]
+        result: 'Lead-in:'
+      - constructorParams: []
+        params: [{ text: 'Item,' }]
+        result: 'Item,'
+      - constructorParams: []
+        params: [{ text: 'Item (optional)' }]
+        result: 'Item (optional).'
+      - constructorParams: []
+        params: [{ text: 'He said "Go"' }]
+        result: 'He said "Go".'
+      - constructorParams: []
+        params: [{ text: 'He said “Go”' }]
+        result: 'He said “Go”.'
+      - constructorParams: []
+        params: [{ text: '**Note**' }]
+        result: '**Note**.'
+      - constructorParams: []
+        params: [{ text: 'const a = 1;' }]
+        result: 'const a = 1;'
+      - constructorParams: []
+        params: [{ text: 'x =' }]
+        result: 'x ='
+      - constructorParams: []
+        params: [{ text: "Heading\nParagraph" }]
+        result: "Heading\nParagraph."
+      - constructorParams: []
+        params: [{ text: "Line one\nLine two" }]
+        result: "Line one\nLine two."
+      - constructorParams: []
+        params: [{ text: "Heading\n\nParagraph" }]
+        result: "Heading.\n\nParagraph."
+      - constructorParams: []
+        params: [{ text: "One\n\nTwo\n\nThree" }]
+        result: "One.\n\nTwo.\n\nThree."
+      - constructorParams: []
+        params: [{ text: "Intro\n\u2022 First\n\u2022 Second\n\nOutro" }]
+        result: "Intro.\n\u2022 First.\n\u2022 Second.\n\nOutro."
+      - constructorParams: []
+        params: [{ text: "Intro:\n1. Step one\n2) Step two" }]
+        result: "Intro:\n1. Step one.\n2) Step two."
+      - constructorParams: []
+        params: [{ text: "• Visit the site\nand log in\n• Next" }]
+        result: "• Visit the site\nand log in.\n• Next."
+      - constructorParams: []
+        params: [{ text: "•\u00A0NBSP item\n• Next" }]
+        result: "•\u00A0NBSP item.\n• Next."
+      - constructorParams: []
+        params: [{ text: "First\r\nSecond\r\n" }]
+        result: "First\r\nSecond.\r\n"
+      - constructorParams: []
+        params: [{ text: "# Title\nParagraph text" }]
+        result: "# Title.\nParagraph text."
+      - constructorParams: []
+        params: [{ text: "Before\n- item\n- item" }]
+        result: "Before.\n- item.\n- item."
+      - constructorParams: []
+        params: [{ text: "Quoted:\n> quoted line" }]
+        result: "Quoted:\n> quoted line."
+      - constructorParams: []
+        params: [{ text: "Прва ставка\nДруга ставка\n\nТрећа" }]
+        result: "Прва ставка\nДруга ставка.\n\nТрећа."
+      - constructorParams: []
+        params: [{ text: "第一项\n\n第二项。" }]
+        result: "第一项.\n\n第二项。"
+      - constructorParams: []
+        params: [{ text: 'Version 2' }]
+        result: 'Version 2.'

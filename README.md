@@ -68,12 +68,15 @@ The titles link to each feature's section in [resource/docs/features.md](resourc
   text cleaning. Limit them to the languages you care about and play a
   sample of each voice. Your macOS system voice is marked and keeps its rate.
 - **Speech settings**: reading-speed multiplier and loading bleep.
+- **Rich text**: when the copied selection carries rich text (HTML), as it
+  does from a browser, headings, paragraphs and list items are read as
+  separate units instead of one run-on sentence.
 - **Preprocessing**: the selection is prepared right before it is read, in
-  18 ordered steps with a switch each, behind one master switch. They remove
+  19 ordered steps with a switch each, behind one master switch. They remove
   code, tags, links, URLs, e-mail addresses, citations, list markers and
-  brackets, shorten long paths, cap very long selections, and can format
-  numbers for the voice that reads. A preview shows what a reading would
-  speak.
+  brackets, end unpunctuated lines with a period so the voice pauses,
+  shorten long paths, cap very long selections, and can format numbers for
+  the voice that reads. A preview shows what a reading would speak.
 - **Backup & restore** — export shortcuts, settings, and the voice list to a
   JSON file and restore from one; missing voices re-download automatically.
 - **History** — recent readings with replay, per-item delete, and a retention
@@ -91,7 +94,8 @@ Done:
 - [x] macOS system voices (the Speak Selection voices) as a third voice source
 - [x] Language bindings with per-language voice, speed, and global shortcut
 - [x] Auto-detect language from the selected text (tinyld)
-- [x] Preprocessing: 18 ordered, individually switchable steps with a master switch and a preview (URLs, markdown, code, citations, brackets, numbers)
+- [x] Preprocessing: 19 ordered, individually switchable steps with a master switch and a preview (URLs, markdown, code, citations, brackets, line endings, numbers)
+- [x] Rich text: headings, paragraphs and list items copied from a web page are read as separate units
 - [x] Voice discovery & download from the Piper voice library
 - [x] Reading history with replay and retention
 - [x] Settings backup & restore (JSON export/import; missing voices re-download on restore)

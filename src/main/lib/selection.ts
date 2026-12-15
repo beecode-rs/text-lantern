@@ -1,7 +1,8 @@
 import { typeUtil } from '@beecode/msh-util/type-util'
-import { app, clipboard, systemPreferences } from 'electron'
+import { type Clipboard, app, clipboard, systemPreferences } from 'electron'
 import { execFile } from 'node:child_process'
 
+import { RichText } from '#src/main/lib/rich-text'
 import { APP_NAME, constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
 import { MacPermission } from '#src/shared/types'
@@ -68,7 +69,7 @@ export class Selection {
       return this._grabSelectionLinux()
     }
 
-    return (await clipboard.readText()).trim()
+    return (await this._readClipboardText({ source: clipboard })).trim()
   }
 
   async warmUp(): Promise<void> {
@@ -107,7 +108,7 @@ export class Selection {
     const { copy, saved } = params
 
     if (copy.hasPasteboardChanged) {
-      return clipboard.readText()
+      return this._readClipboardText({ source: clipboard })
     }
 
     return this._resolveSelfCopiedText({ appBundleId: copy.appBundleId, saved })
@@ -125,12 +126,37 @@ export class Selection {
   }
 
   protected async _grabSelectionLinux(): Promise<string> {
-    const primarySelection = await clipboard.selection.readText()
+    const primarySelection = await this._readClipboardText({ source: clipboard.selection })
     if (primarySelection !== '') {
       return primarySelection.trim()
     }
 
-    return (await clipboard.readText()).trim()
+    return (await this._readClipboardText({ source: clipboard })).trim()
+  }
+
+  protected async _readClipboardText(params: { source: Clipboard }): Promise<string> {
+    const { source } = params
+    const [text, html] = await Promise.all([source.readText(), this._readHtml({ source })])
+
+    return new RichText().richTextToText({ html, text })
+  }
+
+  protected async _readHtml(params: { source: Clipboard }): Promise<string> {
+    const { source } = params
+    try {
+      const items = await source.read()
+      const item = items.find((candidate) => {
+        return candidate.types.includes('text/html')
+      })
+      if (item === undefined) {
+        return ''
+      }
+      const html = await item.getType('text/html')
+
+      return await html.text()
+    } catch {
+      return ''
+    }
   }
 
   async checkMissingPermissions(): Promise<MacPermission[]> {

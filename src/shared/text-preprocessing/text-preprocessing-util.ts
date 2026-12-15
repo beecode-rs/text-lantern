@@ -16,6 +16,7 @@ const CLEANING_STRATEGIES: readonly TextPreprocessingStrategy[] = [
   TextPreprocessingStrategy.STRIP_EMAILS,
   TextPreprocessingStrategy.STRIP_URLS,
   TextPreprocessingStrategy.STRIP_CITATIONS,
+  TextPreprocessingStrategy.TERMINATE_LINES,
   TextPreprocessingStrategy.STRIP_LIST_MARKERS,
   TextPreprocessingStrategy.STRIP_DECORATIONS,
   TextPreprocessingStrategy.TIDY_WHITESPACE,

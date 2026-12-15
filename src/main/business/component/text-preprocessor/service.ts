@@ -16,6 +16,7 @@ import { TextPreprocessorStripInlineCode } from '#src/main/business/component/te
 import { TextPreprocessorStripListMarkers } from '#src/main/business/component/text-preprocessor/_strip-list-markers'
 import { TextPreprocessorStripTags } from '#src/main/business/component/text-preprocessor/_strip-tags'
 import { TextPreprocessorStripUrls } from '#src/main/business/component/text-preprocessor/_strip-urls'
+import { TextPreprocessorTerminateLines } from '#src/main/business/component/text-preprocessor/_terminate-lines'
 import { TextPreprocessorTidyWhitespace } from '#src/main/business/component/text-preprocessor/_tidy-whitespace'
 import { TextPreprocessorUnwrapLinks } from '#src/main/business/component/text-preprocessor/_unwrap-links'
 import { type TextPreprocessor } from '#src/main/business/component/text-preprocessor/index'
@@ -111,6 +112,9 @@ export class TextPreprocessorService {
       }
       case TextPreprocessingStrategy.STRIP_LIST_MARKERS: {
         return new TextPreprocessorStripListMarkers()
+      }
+      case TextPreprocessingStrategy.TERMINATE_LINES: {
+        return new TextPreprocessorTerminateLines()
       }
       case TextPreprocessingStrategy.STRIP_BRACKET_CONTENT: {
         return new TextPreprocessorStripBracketContent()

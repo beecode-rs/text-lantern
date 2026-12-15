@@ -47,3 +47,27 @@ methods:
       - constructorParams: []
         params: [{ text: '####### seven' }]
         result: '# seven'
+      - constructorParams: []
+        params: [{ text: '• first' }]
+        result: 'first'
+      - constructorParams: []
+        params: [{ text: "•\u00A0second" }]
+        result: 'second'
+      - constructorParams: []
+        params: [{ text: '— third' }]
+        result: 'third'
+      - constructorParams: []
+        params: [{ text: '– fourth' }]
+        result: 'fourth'
+      - constructorParams: []
+        params: [{ text: '◦ fifth' }]
+        result: 'fifth'
+      - constructorParams: []
+        params: [{ text: '•• double' }]
+        result: '• double'
+      - constructorParams: []
+        params: [{ text: 'a • b' }]
+        result: 'a • b'
+      - constructorParams: []
+        params: [{ text: "• one\n• two" }]
+        result: "one\ntwo"
