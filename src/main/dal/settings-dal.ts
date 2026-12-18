@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import { constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
 import { pathUtil } from '#src/main/util/path-util'
+import { loadingBleepDelayUtil } from '#src/shared/audio-feedback/loading-bleep-delay-util'
 import { textPreprocessingUtil } from '#src/shared/text-preprocessing/text-preprocessing-util'
 import { type LanguageBinding, type Settings, type TextPreprocessing, TtsProvider } from '#src/shared/types'
 import { DEFAULT_ENGLISH_VOICE_NAME, DEFAULT_SERBIAN_VOICE_NAME } from '#src/shared/voice/default-voice'
@@ -232,6 +233,10 @@ export class SettingsDal {
       fallbackLang,
       historyLimit: parsed.historyLimit ?? defaults.historyLimit,
       languageBindings: bindings,
+      loadingBleepDelayMs: this._resolveLoadingBleepDelayMs({
+        defaults: defaults.loadingBleepDelayMs,
+        raw: parsed.loadingBleepDelayMs,
+      }),
       macOsVoiceLanguages: this._resolveMacOsVoiceLanguages({
         defaults: defaults.macOsVoiceLanguages,
         raw: parsed.macOsVoiceLanguages,
@@ -245,6 +250,15 @@ export class SettingsDal {
       textPreprocessing: this._migrateTextPreprocessing({ defaults: defaults.textPreprocessing, parsed }),
       theme: parsed.theme ?? defaults.theme,
     }
+  }
+
+  protected _resolveLoadingBleepDelayMs(params: { defaults: number; raw: unknown }): number {
+    const { defaults, raw } = params
+    if (typeof raw !== 'number' || Number.isNaN(raw)) {
+      return defaults
+    }
+
+    return loadingBleepDelayUtil.clampDelayMs(raw)
   }
 
   protected _resolveMacOsVoiceLanguages(params: {

@@ -13,12 +13,14 @@ function run(argv) {
   const defaultTimeoutMs = Number(argv[0])
   const selfCopyingTimeoutMs = Number(argv[1])
   const pollStepSeconds = Number(argv[2])
-  const selfCopyingBundleIds = argv.slice(3)
+  const modifierReleaseTimeoutMs = Number(argv[3])
+  const selfCopyingBundleIds = argv.slice(4)
   const pasteboard = $.NSPasteboard.generalPasteboard
   const priorCount = Number(pasteboard.changeCount)
   const appBundleId = resolveFrontBundleId()
   const isSelfCopyingApp = selfCopyingBundleIds.includes(appBundleId)
   const timeoutMs = isSelfCopyingApp ? selfCopyingTimeoutMs : defaultTimeoutMs
+  waitForModifierRelease()
   Application('System Events').keystroke('c', { using: 'command down' })
   const startedAt = Date.now()
   let hasPasteboardChanged = false
@@ -30,6 +32,19 @@ function run(argv) {
     delay(pollStepSeconds)
   }
   return JSON.stringify({ appBundleId, hasPasteboardChanged })
+
+  function waitForModifierRelease() {
+    const heldModifierMask =
+      $.kCGEventFlagMaskShift | $.kCGEventFlagMaskControl | $.kCGEventFlagMaskAlternate | $.kCGEventFlagMaskCommand
+    const waitStartedAt = Date.now()
+    while (Date.now() - waitStartedAt < modifierReleaseTimeoutMs) {
+      const heldFlags = Number($.CGEventSourceFlagsState($.kCGEventSourceStateHIDSystemState))
+      if ((heldFlags & heldModifierMask) === 0) {
+        return
+      }
+      delay(pollStepSeconds)
+    }
+  }
 
   function resolveFrontBundleId() {
     try {
@@ -306,12 +321,13 @@ export class Selection {
   }
 
   protected async _copySelectionAndWait(): Promise<SelectionCopyOutcome> {
-    const { copyPollStepMs, copyTimeoutMs, selfCopyingApp } = constant().textSelection
+    const { copyPollStepMs, copyTimeoutMs, modifierReleaseTimeoutMs, selfCopyingApp } = constant().textSelection
     const stdout = await this._runAutomationScript({
       args: [
         String(copyTimeoutMs),
         String(selfCopyingApp.copyTimeoutMs),
         String(copyPollStepMs / 1000),
+        String(modifierReleaseTimeoutMs),
         ...selfCopyingApp.bundleIds,
       ],
       source: COPY_SELECTION_SCRIPT,

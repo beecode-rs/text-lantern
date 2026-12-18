@@ -2,7 +2,8 @@
 // Covers: the TtsService reading flow for every provider, macOS voices included, since all of them now stream their
 // audio: the text is prepared the way the settings say (cleaned and capped by default, only trimmed while the master
 // switch of the preprocessing is off, and its numbers formatted for the language of the voice that reads), the voice is
-// prepared before the selection is even read (the binding of the requested language, or the one auto-detect settled on
+// prepared before the selection is even read but only after LISTENING went out and the event loop turned once, so the
+// tray icon repaints before any slow work starts (the binding of the requested language, or the one auto-detect settled on
 // last time), the status moves LISTENING, SYNTHESIZING, READING and only then to IDLE once the playback reports the end
 // of its own run; Stop no longer waits for a provider to finish cancelling but the next reading does; callbacks and
 // playback ends of superseded runs are ignored; failures surface as ERROR; prewarming skips providers that cannot
@@ -144,6 +145,7 @@ const createSettings = (
     fallbackLang: params.fallbackLang ?? '',
     historyLimit: 5,
     languageBindings: params.bindings ?? [params.binding ?? createBinding()],
+    loadingBleepDelayMs: 1000,
     rate: params.rate ?? 1,
     schemaVersion: 5,
     shouldBleepWhileLoadingModel: true,
@@ -200,10 +202,15 @@ const withPreprocessing = (settings: Settings, patch: TextPreprocessingPatch): S
   }
 }
 
-const flushMicrotasks = async (): Promise<void> => {
+const waitForTimerTurn = async (): Promise<void> => {
   await new Promise<void>((resolve) => {
-    setImmediate(resolve)
+    setTimeout(resolve)
   })
+}
+
+const flushPendingWork = async (): Promise<void> => {
+  await waitForTimerTurn()
+  await waitForTimerTurn()
 }
 
 const recordStatuses = (service: TtsServiceInstance): TtsStatus[] => {
@@ -527,7 +534,7 @@ describe('TtsService.speak', () => {
     )
     const statuses = recordStatuses(service)
     const speaking = service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true })
-    await flushMicrotasks()
+    await flushPendingWork()
 
     await service.stop()
     finishGrab('Hello.')
@@ -551,7 +558,7 @@ describe('TtsService.speak', () => {
       shouldSkipHistory: true,
       text: 'A long text that is still being spoken.',
     })
-    await flushMicrotasks()
+    await flushPendingWork()
 
     expect(service.isReading()).toBe(true)
 
@@ -651,6 +658,43 @@ describe('TtsService.speak preparing the voice', () => {
     expect(provider.prepareVoice).toHaveBeenCalledWith({ speed: 1, voice: 'MACOS/Samantha' })
   })
 
+  it('shows LISTENING before it prepares the voice or reads the selection, so the tray reacts at once', async () => {
+    const order: string[] = []
+    service.events.on('status', (status: TtsStatus) => {
+      order.push(status.state)
+    })
+    provider.prepareVoice.mockImplementation(() => {
+      order.push('prepare')
+    })
+    selectionMock.grab.mockImplementation(() => {
+      order.push('grab')
+
+      return Promise.resolve('')
+    })
+
+    const speaking = service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true })
+    await Promise.resolve()
+
+    expect(order).toEqual([TtsState.IDLE, TtsState.LISTENING])
+
+    await speaking
+
+    expect(order).toEqual([TtsState.IDLE, TtsState.LISTENING, 'prepare', 'grab', TtsState.IDLE])
+  })
+
+  it('neither prepares the voice nor reads the selection when Stop arrives right after the shortcut', async () => {
+    const statuses = recordStatuses(service)
+
+    const speaking = service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true })
+    await Promise.resolve()
+    await service.stop()
+    await speaking
+
+    expect(statesOf(statuses)).toEqual([TtsState.IDLE, TtsState.LISTENING, TtsState.IDLE])
+    expect(provider.prepareVoice).not.toHaveBeenCalled()
+    expect(selectionMock.grab).not.toHaveBeenCalled()
+  })
+
   it('prepares the voice with the per-language speed override', async () => {
     await service.speak({
       lang: 'en',
@@ -741,7 +785,7 @@ describe('TtsService.speak while another provider is still cancelling', () => {
       shouldSkipHistory: true,
       text: 'First.',
     })
-    await flushMicrotasks()
+    await flushPendingWork()
     expect(service.isReading()).toBe(true)
 
     let finishCancellation: () => void = () => undefined
@@ -759,7 +803,7 @@ describe('TtsService.speak while another provider is still cancelling', () => {
       shouldSkipHistory: true,
       text: 'Second.',
     })
-    await flushMicrotasks()
+    await flushPendingWork()
 
     expect(statesOf(statuses)).toEqual([
       TtsState.IDLE,
@@ -774,7 +818,7 @@ describe('TtsService.speak while another provider is still cancelling', () => {
 
     finishCancellation()
     await secondSpeaking
-    await flushMicrotasks()
+    await flushPendingWork()
 
     expect(secondProvider.ensureReadyForVoice).toHaveBeenCalledWith({ voice: 'MACOS/Samantha' })
     expect(secondProvider.synthesize).toHaveBeenCalledTimes(1)
@@ -799,7 +843,7 @@ describe('TtsService.speak while another provider is still cancelling', () => {
       shouldSkipHistory: true,
       text: 'First.',
     })
-    await flushMicrotasks()
+    await flushPendingWork()
 
     let finishCancellation: () => void = () => undefined
     firstProvider.cancelActive.mockReturnValue(
@@ -815,7 +859,7 @@ describe('TtsService.speak while another provider is still cancelling', () => {
       shouldSkipHistory: true,
       text: 'Second.',
     })
-    await flushMicrotasks()
+    await flushPendingWork()
     expect(firstProvider.cancelActive).toHaveBeenCalledTimes(1)
 
     await service.stop()
@@ -827,7 +871,7 @@ describe('TtsService.speak while another provider is still cancelling', () => {
       shouldSkipHistory: true,
       text: 'Third.',
     })
-    await flushMicrotasks()
+    await flushPendingWork()
 
     expect(firstProvider.cancelActive).toHaveBeenCalledTimes(1)
     expect(secondProvider.ensureReadyForVoice).not.toHaveBeenCalled()
@@ -836,7 +880,7 @@ describe('TtsService.speak while another provider is still cancelling', () => {
     finishCancellation()
     await thirdSpeaking
     await secondSpeaking
-    await flushMicrotasks()
+    await flushPendingWork()
 
     expect(thirdProvider.ensureReadyForVoice).toHaveBeenCalledTimes(1)
     expect(thirdProvider.synthesize).toHaveBeenCalledTimes(1)
@@ -1017,7 +1061,7 @@ describe('TtsService.previewVoice', () => {
     const statuses = recordStatuses(service)
 
     const previewing = service.previewVoice({ settings: createSettings(), voice: 'MACOS/Samantha' })
-    await flushMicrotasks()
+    await flushPendingWork()
 
     expect(service.isReading()).toBe(true)
 

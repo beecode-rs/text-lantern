@@ -9,6 +9,7 @@ import { piperEngineSingleton } from '#src/main/lib/piper/engine'
 import { ttsProviderRegistrySingleton } from '#src/main/lib/tts/provider-registry'
 import { constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
+import { loadingBleepDelayUtil } from '#src/shared/audio-feedback/loading-bleep-delay-util'
 import { textPreprocessingUtil } from '#src/shared/text-preprocessing/text-preprocessing-util'
 import {
   type ConfigBackup,
@@ -249,6 +250,9 @@ export class ConfigBackupService {
     }
     if (this._isBoolean(params.settings.shouldBleepWhileLoadingModel)) {
       patch.shouldBleepWhileLoadingModel = params.settings.shouldBleepWhileLoadingModel
+    }
+    if (this._isNumber(params.settings.loadingBleepDelayMs)) {
+      patch.loadingBleepDelayMs = loadingBleepDelayUtil.clampDelayMs(params.settings.loadingBleepDelayMs)
     }
     if (this._isBoolean(params.settings.shouldCloseToTray)) {
       patch.shouldCloseToTray = params.settings.shouldCloseToTray

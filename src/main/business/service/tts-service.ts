@@ -61,8 +61,12 @@ export class TtsService {
 
   async speak(params: { lang: Lang; text?: string; shouldSkipHistory?: boolean; settings: Settings }): Promise<void> {
     const runGeneration = await this.stop()
-    this._prepareVoice({ lang: params.lang, settings: params.settings })
     this._emitTtsStatus({ state: TtsState.LISTENING })
+    await this._yieldToEventLoop()
+    if (this._runGeneration !== runGeneration) {
+      return
+    }
+    this._prepareVoice({ lang: params.lang, settings: params.settings })
 
     const input = await this._grabInputText({ runGeneration, text: params.text })
     if (this._runGeneration !== runGeneration) {
@@ -186,6 +190,12 @@ export class TtsService {
     } catch {
       return Promise.resolve()
     }
+  }
+
+  protected _yieldToEventLoop(): Promise<void> {
+    return new Promise((resolve) => {
+      setTimeout(resolve)
+    })
   }
 
   protected _prepareVoice(params: { lang: Lang; settings: Settings }): void {

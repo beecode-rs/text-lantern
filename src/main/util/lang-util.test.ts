@@ -42,6 +42,7 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
     fallbackLang: params.fallbackLang ?? '',
     historyLimit: 5,
     languageBindings: params.bindings,
+    loadingBleepDelayMs: 1000,
     rate: 1,
     schemaVersion: 5,
     shouldBleepWhileLoadingModel: true,

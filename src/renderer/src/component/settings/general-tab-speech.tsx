@@ -7,6 +7,7 @@ import { Slider } from '#src/renderer/src/component/ui/slider'
 import { Toggle } from '#src/renderer/src/component/ui/toggle'
 import { WaitingBeeper } from '#src/renderer/src/lib/waiting-beeper'
 import { useSettingsStore } from '#src/renderer/src/store/settings'
+import { loadingBleepDelayUtil } from '#src/shared/audio-feedback/loading-bleep-delay-util'
 
 export function GeneralTabSpeech(): React.JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
@@ -39,9 +40,9 @@ export function GeneralTabSpeech(): React.JSX.Element {
 
       <SettingsGroup
         title="Audio feedback"
-        description="A soft repeating tone while the voice model is loading, so you know the app is working."
+        description="A soft repeating tone while the selected text is being prepared, so you know the app is working."
       >
-        <Row title="Loading bleep" description="Plays only when loading takes longer than a second.">
+        <Row title="Loading bleep" description={getBleepDescription({ delayMs: settings.loadingBleepDelayMs })}>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -62,9 +63,32 @@ export function GeneralTabSpeech(): React.JSX.Element {
             />
           </div>
         </Row>
+        <Row title="Bleep delay" description="How long to wait after the shortcut before the first bleep.">
+          <Slider
+            value={settings.loadingBleepDelayMs}
+            min={loadingBleepDelayUtil.minMs}
+            max={loadingBleepDelayUtil.maxMs}
+            step={loadingBleepDelayUtil.stepMs}
+            disabled={!settings.shouldBleepWhileLoadingModel}
+            onChange={(v) => {
+              void update({ loadingBleepDelayMs: v })
+            }}
+            format={(v) => {
+              return `${(v / 1000).toFixed(1)} s`
+            }}
+          />
+        </Row>
       </SettingsGroup>
     </>
   )
+
+  function getBleepDescription(params: { delayMs: number }): string {
+    if (params.delayMs === 0) {
+      return 'Plays right away until the reading starts.'
+    }
+
+    return `Plays when preparing takes longer than ${(params.delayMs / 1000).toFixed(1)} s.`
+  }
 
   function getSpeedDescription(params: { rate: number }): string {
     if (params.rate > 1.001) {

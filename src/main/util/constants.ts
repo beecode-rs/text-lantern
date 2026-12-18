@@ -30,6 +30,7 @@ export const constant = singletonPattern(() => {
     fallbackLang: '',
     historyLimit: defaultHistoryEntryLimit,
     languageBindings: [],
+    loadingBleepDelayMs: 1000,
     rate: 1.0,
     schemaVersion: currentSettingsSchemaVersion,
     shouldBleepWhileLoadingModel: true,
@@ -154,6 +155,7 @@ export const constant = singletonPattern(() => {
     textSelection: {
       copyPollStepMs: 10,
       copyTimeoutMs: 1000,
+      modifierReleaseTimeoutMs: 1500,
       permissionDeniedMarkers: ['-1743', 'not authorized', 'assistive', 'apple events', 'not allowed'],
       selfCopyingApp: {
         bundleIds: ['com.tmux-companion.app'],

@@ -20,6 +20,7 @@ export interface Settings {
   stopShortcut: string
   rate: number
   shouldBleepWhileLoadingModel: boolean
+  loadingBleepDelayMs: number
   shouldStartHidden: boolean
   shouldCloseToTray: boolean
   theme: ThemePreference

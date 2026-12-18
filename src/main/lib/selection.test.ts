@@ -3,7 +3,8 @@
 // text is the selection; when it changes nothing because the app copies its selection by itself (Tmux Companion),
 // the text already on the clipboard is the selection; for every other app an unchanged clipboard means nothing is
 // selected. Cmd+C gets only a short window in an app that copies its selection itself, and the usual one everywhere
-// else. The previous clipboard content is restored after the grab, a denied Automation permission surfaces as
+// else. Cmd+C is sent only once the modifier keys of the shortcut are released, because a still-held Shift or
+// Option would turn it into another command. The previous clipboard content is restored after the grab, a denied Automation permission surfaces as
 // SelectionPermissionError listing the missing permissions, and any other script failure as a plain error. This is a
 // Vitest fallback because contract yaml cannot express it: the module imports `electron` (clipboard and
 // systemPreferences, plus `#src/main/util/constants` reading `app.isPackaged` during module evaluation), and contract
@@ -187,13 +188,13 @@ describe('Selection.grab on macOS', () => {
     await expect(new Selection().grab()).resolves.toBe('')
   })
 
-  it('gives Cmd+C a short window in an app that copies its selection itself, and the usual one everywhere else', async () => {
+  it('gives Cmd+C a short window in an app that copies its selection itself, and the usual one everywhere else, after the shortcut modifiers are released', async () => {
     mockScriptRuns([{ stdout: copyAnswer({ appBundleId: 'com.tmux-companion.app', hasPasteboardChanged: false }) }])
     clipboardMock.readText.mockResolvedValue('text selected in the companion')
 
     await new Selection().grab()
 
-    const { copyPollStepMs, copyTimeoutMs, selfCopyingApp } = constant().textSelection
+    const { copyPollStepMs, copyTimeoutMs, modifierReleaseTimeoutMs, selfCopyingApp } = constant().textSelection
     const [file, args] = capturedCall(0)
     const script = capturedScript(0)
     expect(file).toBe('osascript')
@@ -204,6 +205,7 @@ describe('Selection.grab on macOS', () => {
       String(copyTimeoutMs),
       String(selfCopyingApp.copyTimeoutMs),
       String(copyPollStepMs / 1000),
+      String(modifierReleaseTimeoutMs),
       'com.tmux-companion.app',
     ])
     expect(script).toContain("ObjC.import('AppKit')")
@@ -211,6 +213,8 @@ describe('Selection.grab on macOS', () => {
     expect(script).toContain('const timeoutMs = isSelfCopyingApp ? selfCopyingTimeoutMs : defaultTimeoutMs')
     expect(script).toContain('while (Date.now() - startedAt < timeoutMs)')
     expect(script).toContain('Number(pasteboard.changeCount) > priorCount')
+    expect(script).toContain('$.CGEventSourceFlagsState($.kCGEventSourceStateHIDSystemState)')
+    expect(script.indexOf('waitForModifierRelease()')).toBeLessThan(script.indexOf("Application('System Events')"))
     expect(selfCopyingApp.copyTimeoutMs).toBeLessThan(copyTimeoutMs)
   })
 

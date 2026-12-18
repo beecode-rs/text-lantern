@@ -62,6 +62,7 @@ export class MainWindowLifeCycle extends LifeCycle {
       titleBarStyle: 'hiddenInset',
       trafficLightPosition: { x: 16, y: 18 },
       webPreferences: {
+        backgroundThrottling: false,
         contextIsolation: true,
         preload: path.join(this._bundleDir(), '../preload/index.mjs'),
         sandbox: false,

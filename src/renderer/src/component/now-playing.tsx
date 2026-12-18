@@ -11,6 +11,7 @@ import { voiceLabelUtil } from '#src/shared/voice/voice-label'
 export function NowPlaying(): React.JSX.Element {
   const [status, setStatus] = useState<TtsStatus>({ state: TtsState.IDLE })
   const shouldBleepWhileLoadingModel = useSettingsStore((s) => s.settings?.shouldBleepWhileLoadingModel ?? true)
+  const loadingBleepDelayMs = useSettingsStore((s) => s.settings?.loadingBleepDelayMs ?? 0)
   const playerRef = useRef<StreamPlayer | null>(null)
   playerRef.current ??= new StreamPlayer()
   const beeperRef = useRef<WaitingBeeper | null>(null)
@@ -72,12 +73,12 @@ export function NowPlaying(): React.JSX.Element {
     }
     playerRef.current?.prepare()
     if (shouldBleepWhileLoadingModel) {
-      beeperRef.current?.start()
+      beeperRef.current?.start({ delayMs: loadingBleepDelayMs })
 
       return
     }
     beeperRef.current?.stop()
-  }, [status.state, shouldBleepWhileLoadingModel])
+  }, [status.state, shouldBleepWhileLoadingModel, loadingBleepDelayMs])
 
   // Stop stays hidden during the sub-second LISTENING window to avoid button flicker; the stop shortcut and tray Stop still work.
   const busy = status.state === TtsState.SYNTHESIZING || status.state === TtsState.READING

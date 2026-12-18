@@ -1,4 +1,3 @@
-const FIRST_BLEEP_DELAY_MS = 1000
 const BLEEP_INTERVAL_MS = 1200
 const BLEEP_DURATION_MS = 500
 const BLEEP_ATTACK_MS = 70
@@ -18,14 +17,15 @@ export class WaitingBeeper {
   protected _intervalTimer: ReturnType<typeof setInterval> | null = null
   protected _isWaiting = false
 
-  start(): void {
+  start(params: { delayMs: number }): void {
+    const { delayMs } = params
     if (this._isWaiting) {
       return
     }
     this._isWaiting = true
     this._delayTimer = setTimeout(() => {
       this._startBeeping()
-    }, FIRST_BLEEP_DELAY_MS)
+    }, delayMs)
   }
 
   stop(): void {
