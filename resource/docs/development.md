@@ -59,7 +59,7 @@ pnpm dev                                 # launch with hot reload
 | `pnpm dist-linux` | Build the Linux AppImage + deb into `dist/` |
 | `pnpm dist-win` | Build the Windows NSIS exe into `dist/` |
 | `pnpm pack:dir` | Unpacked build into `dist/` for a quick local smoke test |
-| `pnpm release-patch` / `release-minor` / `release-major` | Bump version, tag, push — see [releasing.md](releasing.md) |
+| `pnpm release-fix` / `release-feature` / `release-breaking` | Bump version, tag, push — see [releasing.md](releasing.md) |
 | `pnpm clean-app-cache` | Run `resource/script/clean-app-cache.cjs` to clear the app's userData cache |
 
 ## Project layout
