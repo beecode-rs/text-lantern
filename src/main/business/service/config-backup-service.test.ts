@@ -8,7 +8,8 @@
 // it: the service transitively imports `electron` (`#src/main/util/constants` reads `app.isPackaged` during module
 // evaluation), and contract mocks intercept unit calls, not module-load property reads on an npm package.
 // Protected members are exposed through a test subclass; the voice catalogue and the download engines are
-// replaced, so nothing is read from disk or downloaded.
+// replaced, so nothing is read from disk or downloaded. The voice idle unload time is restored only as one of the
+// selectable values.
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -230,6 +231,19 @@ describe('ConfigBackupService._settingsPatchFromBackup macOS voice languages', (
     ).toEqual({})
 
     expect(new TestConfigBackupService().settingsPatchFromBackupForTest({ settings: {} })).toEqual({})
+  })
+})
+
+describe('ConfigBackupService._settingsPatchFromBackup voice idle unload', () => {
+  it('restores a selectable value, including 0 for never unload', () => {
+    expect(patchFrom({ voiceIdleUnloadMinutes: 30 })).toEqual({ voiceIdleUnloadMinutes: 30 })
+    expect(patchFrom({ voiceIdleUnloadMinutes: 0 })).toEqual({ voiceIdleUnloadMinutes: 0 })
+  })
+
+  it('ignores a value that is not offered or not a number', () => {
+    expect(patchFrom({ voiceIdleUnloadMinutes: 7 })).toEqual({})
+    expect(patchFrom({ voiceIdleUnloadMinutes: '30' })).toEqual({})
+    expect(patchFrom({ voiceIdleUnloadMinutes: null })).toEqual({})
   })
 })
 

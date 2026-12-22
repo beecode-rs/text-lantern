@@ -79,6 +79,7 @@ const settingsWith = (params: { bindings: LanguageBinding[]; fallbackLang?: stri
       strippedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
     },
     theme: 'system',
+    voiceIdleUnloadMinutes: 10,
   }
 }
 

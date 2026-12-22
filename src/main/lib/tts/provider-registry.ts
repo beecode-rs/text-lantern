@@ -22,6 +22,16 @@ export class TtsProviderRegistry {
     return provider
   }
 
+  disposeDownloadable(): void {
+    Array.from(this._providers.values())
+      .filter((provider) => {
+        return provider.hasDownloadableVoices
+      })
+      .forEach((provider) => {
+        provider.dispose()
+      })
+  }
+
   disposeAll(): void {
     Array.from(this._providers.values()).forEach((provider) => {
       provider.dispose()

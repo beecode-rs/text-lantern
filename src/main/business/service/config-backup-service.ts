@@ -20,6 +20,7 @@ import {
   TtsProvider,
 } from '#src/shared/types'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
+import { voiceIdleUnloadUtil } from '#src/shared/voice/voice-idle-unload-util'
 
 const VOICE_ID_PATTERN = /^([A-Z]+\/)?[\p{L}0-9_ ()-]+$/u
 
@@ -253,6 +254,9 @@ export class ConfigBackupService {
     }
     if (this._isNumber(params.settings.loadingBleepDelayMs)) {
       patch.loadingBleepDelayMs = loadingBleepDelayUtil.clampDelayMs(params.settings.loadingBleepDelayMs)
+    }
+    if (voiceIdleUnloadUtil.isSelectable(params.settings.voiceIdleUnloadMinutes)) {
+      patch.voiceIdleUnloadMinutes = params.settings.voiceIdleUnloadMinutes
     }
     if (this._isBoolean(params.settings.shouldCloseToTray)) {
       patch.shouldCloseToTray = params.settings.shouldCloseToTray

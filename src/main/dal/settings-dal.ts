@@ -9,6 +9,7 @@ import { textPreprocessingUtil } from '#src/shared/text-preprocessing/text-prepr
 import { type LanguageBinding, type Settings, type TextPreprocessing, TtsProvider } from '#src/shared/types'
 import { DEFAULT_ENGLISH_VOICE_NAME, DEFAULT_SERBIAN_VOICE_NAME } from '#src/shared/voice/default-voice'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
+import { voiceIdleUnloadUtil } from '#src/shared/voice/voice-idle-unload-util'
 
 interface LegacyShortcuts {
   auto?: string
@@ -249,6 +250,10 @@ export class SettingsDal {
       stopShortcut,
       textPreprocessing: this._migrateTextPreprocessing({ defaults: defaults.textPreprocessing, parsed }),
       theme: parsed.theme ?? defaults.theme,
+      voiceIdleUnloadMinutes: this._resolveVoiceIdleUnloadMinutes({
+        defaults: defaults.voiceIdleUnloadMinutes,
+        raw: parsed.voiceIdleUnloadMinutes,
+      }),
     }
   }
 
@@ -259,6 +264,15 @@ export class SettingsDal {
     }
 
     return loadingBleepDelayUtil.clampDelayMs(raw)
+  }
+
+  protected _resolveVoiceIdleUnloadMinutes(params: { defaults: number; raw: unknown }): number {
+    const { defaults, raw } = params
+    if (!voiceIdleUnloadUtil.isSelectable(raw)) {
+      return defaults
+    }
+
+    return raw
   }
 
   protected _resolveMacOsVoiceLanguages(params: {

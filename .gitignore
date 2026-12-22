@@ -17,3 +17,5 @@ dist-electron/
 *.tsbuildinfo
 graphify-out
 .history
+# Agent orchestration plans
+.orchestrator/

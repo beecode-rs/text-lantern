@@ -351,7 +351,18 @@ export class MacOsSpeech {
     const { utterance } = params
     utterance.pollTimer = setTimeout(() => {
       this._pollFile(params)
-    }, constant().macOsSpeech.filePollIntervalMs)
+    }, this._resolveFilePollIntervalMs({ utterance }))
+  }
+
+  protected _resolveFilePollIntervalMs(params: { utterance: MacOsUtterance }): number {
+    const { utterance } = params
+    const { payloadOffset, readPosition } = utterance
+    const { filePollIntervalMs, firstAudioFilePollIntervalMs } = constant().macOsSpeech
+    if (payloadOffset === undefined || readPosition - payloadOffset < constant().tts.audioFrameBytes) {
+      return firstAudioFilePollIntervalMs
+    }
+
+    return filePollIntervalMs
   }
 
   protected _pollFile(params: MacOsChunkHandler & { utterance: MacOsUtterance }): void {

@@ -22,6 +22,7 @@ export type ChannelPayloads = {
   'tts:stopPlayback': undefined
   'update:changed': UpdateStatus
   'update:downloadChanged': UpdateDownloadProgress
+  'window:visibilityChanged': boolean
 }
 
 export const channelSubscriber = {

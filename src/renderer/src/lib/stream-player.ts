@@ -1,3 +1,5 @@
+import { AudioIdleSuspender } from '#src/renderer/src/lib/audio-idle-suspender'
+
 const SILENCE_SCALE = 32768
 
 export class StreamPlayer {
@@ -9,9 +11,11 @@ export class StreamPlayer {
   protected _inputEnded = false
   protected _streaming = false
   protected _generation = 0
+  protected readonly _idleSuspender = new AudioIdleSuspender()
   onDone: (() => void) | null = null
 
   prepare(): void {
+    this._idleSuspender.cancel()
     this._ensureContext()
     void this._ctx?.resume()
   }
@@ -22,6 +26,7 @@ export class StreamPlayer {
     this._inputEnded = false
     this._activeSources.clear()
     this._sampleRate = params.sampleRate
+    this._idleSuspender.cancel()
     this._ensureContext()
     this._nextTime = this._ctx?.currentTime ?? 0
     void this._ctx?.resume()
@@ -86,6 +91,34 @@ export class StreamPlayer {
     })
     this._activeSources.clear()
     this._nextTime = 0
+    this._scheduleSuspend()
+  }
+
+  releaseWhenIdle(): void {
+    if (this._isPlaying()) {
+      return
+    }
+    this._scheduleSuspend()
+  }
+
+  abandonInput(): void {
+    this.onDone = null
+    this.end()
+  }
+
+  protected _isPlaying(): boolean {
+    if (!this._streaming) {
+      return false
+    }
+
+    return !this._inputEnded || this._activeSources.size > 0
+  }
+
+  protected _scheduleSuspend(): void {
+    if (!this._ctx) {
+      return
+    }
+    this._idleSuspender.schedule(this._ctx)
   }
 
   protected _ensureContext(): void {
@@ -106,6 +139,7 @@ export class StreamPlayer {
     if (this._activeSources.size > 0) {
       return
     }
+    this._scheduleSuspend()
     if (!this.onDone) {
       return
     }

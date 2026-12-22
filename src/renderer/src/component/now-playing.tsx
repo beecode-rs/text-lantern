@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { api } from '#src/renderer/src/api'
 import { StreamPlayer } from '#src/renderer/src/lib/stream-player'
+import { useIsWindowVisible } from '#src/renderer/src/lib/use-is-window-visible'
 import { WaitingBeeper } from '#src/renderer/src/lib/waiting-beeper'
 import { useSettingsStore } from '#src/renderer/src/store/settings'
 import { MacPermission, TtsState, type TtsStatus } from '#src/shared/types'
@@ -16,11 +17,15 @@ export function NowPlaying(): React.JSX.Element {
   playerRef.current ??= new StreamPlayer()
   const beeperRef = useRef<WaitingBeeper | null>(null)
   beeperRef.current ??= new WaitingBeeper()
+  const isWindowVisible = useIsWindowVisible()
 
   useEffect(() => {
     let isPushReceived = false
     const offStatus = api.onTtsStatus((status) => {
       isPushReceived = true
+      if (status.state === TtsState.ERROR) {
+        playerRef.current?.abandonInput()
+      }
       setStatus(status)
     })
     void api.getTtsStatus().then((status) => {
@@ -68,6 +73,9 @@ export function NowPlaying(): React.JSX.Element {
     const isAwaitingVoice = status.state === TtsState.LISTENING || status.state === TtsState.SYNTHESIZING
     if (!isAwaitingVoice) {
       beeperRef.current?.stop()
+      if (status.state === TtsState.IDLE || status.state === TtsState.ERROR) {
+        playerRef.current?.releaseWhenIdle()
+      }
 
       return
     }
@@ -97,6 +105,14 @@ export function NowPlaying(): React.JSX.Element {
     [MacPermission.AUTOMATION]: 'Open Automation Settings',
   }
 
+  const resolveSpinnerClassName = (): string => {
+    if (isWindowVisible) {
+      return 'animate-spin'
+    }
+
+    return ''
+  }
+
   const resolveErrorTextClassName = (): string => {
     if (missingMacPermissions.length > 0) {
       return 'selectable'
@@ -109,8 +125,8 @@ export function NowPlaying(): React.JSX.Element {
     <>
       {status.state !== TtsState.IDLE && (
         <div className="shrink-0 border-t border-accent/40 bg-background-ui/95 backdrop-blur px-4 py-2.5 flex items-center gap-3 text-white">
-          {status.state === TtsState.LISTENING && <Loader2 size={15} className="animate-spin" />}
-          {status.state === TtsState.SYNTHESIZING && <Loader2 size={15} className="animate-spin" />}
+          {status.state === TtsState.LISTENING && <Loader2 size={15} className={resolveSpinnerClassName()} />}
+          {status.state === TtsState.SYNTHESIZING && <Loader2 size={15} className={resolveSpinnerClassName()} />}
           {status.state === TtsState.READING && <Square size={13} className="fill-current" />}
           {status.state === TtsState.ERROR && <AlertTriangle size={15} />}
 

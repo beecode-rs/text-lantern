@@ -16,6 +16,7 @@ import { shortcutsSingleton } from '#src/main/lib/shortcuts'
 import { traySingleton } from '#src/main/lib/tray'
 import { constant } from '#src/main/util/constants'
 import { pathUtil } from '#src/main/util/path-util'
+import { settingsChangeUtil } from '#src/main/util/settings-change-util'
 import {
   type HistoryEntry,
   type Lang,
@@ -51,6 +52,7 @@ const handledChannels = [
   'text:preprocess',
   'shortcuts:reregister',
   'app:showSettings',
+  'window:isVisible',
   'permissions:openMacSettingsPane',
   'permissions:checkMac',
   'permissions:resetMac',
@@ -235,6 +237,15 @@ export const ipcController = {
       }
     })
 
+    ipcMain.handle('window:isVisible', () => {
+      const win = params.getWindow()
+      if (!win) {
+        return false
+      }
+
+      return win.isVisible() && !win.isMinimized()
+    })
+
     ipcMain.handle('update:getStatus', () => {
       return updateServiceSingleton().getStatus()
     })
@@ -372,9 +383,21 @@ export const ipcController = {
     }
     historyDalSingleton().events.on('changed', onHistoryChanged)
 
+    const appliedSnapshot = {
+      shortcut: settingsChangeUtil.toShortcutSnapshot(settingsDalSingleton().get()),
+      trayMenu: settingsChangeUtil.toTrayMenuSnapshot(settingsDalSingleton().get()),
+    }
     const unsubscribeSettingsChanged = settingsDalSingleton().onChange(() => {
-      shortcutsSingleton().registerAll()
-      traySingleton().refreshMenu()
+      const shortcut = settingsChangeUtil.toShortcutSnapshot(settingsDalSingleton().get())
+      if (shortcut !== appliedSnapshot.shortcut) {
+        appliedSnapshot.shortcut = shortcut
+        shortcutsSingleton().registerAll()
+      }
+      const trayMenu = settingsChangeUtil.toTrayMenuSnapshot(settingsDalSingleton().get())
+      if (trayMenu !== appliedSnapshot.trayMenu) {
+        appliedSnapshot.trayMenu = trayMenu
+        traySingleton().refreshMenu()
+      }
       historyDalSingleton().prune()
       send('settings:changed', settingsDalSingleton().get())
     })

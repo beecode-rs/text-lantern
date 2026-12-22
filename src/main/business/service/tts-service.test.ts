@@ -8,11 +8,14 @@
 // of its own run; Stop no longer waits for a provider to finish cancelling but the next reading does; callbacks and
 // playback ends of superseded runs are ignored; failures surface as ERROR; prewarming skips providers that cannot
 // download voices. The History receives the text as it was read, never the cleaned one, and a replayed entry is prepared
-// again. This is a Vitest fallback because contract yaml cannot express it: tts-service transitively imports `electron`
+// again. The voices that are downloaded get unloaded after the configured idle time: every reading, stop and prewarm
+// restarts the countdown, nothing unloads while a reading or a prewarm runs, 0 minutes never unloads, and only a changed
+// setting restarts it. Audio goes out in frames of whole multiples of the frame size, capped, with the bytes and their
+// order unchanged and nothing more held back than one frame. This is a Vitest fallback because contract yaml cannot express it: tts-service transitively imports `electron`
 // (`#src/main/util/constants` reads `app.isPackaged` during module evaluation), and contract mocks intercept unit
-// calls, not module-load property reads on an npm package. The provider registry, the selection grab and the History
-// storage are replaced with fakes. Language detection runs for real (tinyld), so the fixtures are full sentences.
-import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest'
+// calls, not module-load property reads on an npm package. The provider registry, the selection grab, the History and
+// the settings storage are replaced with fakes. Language detection runs for real (tinyld), so the fixtures are full sentences.
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   BracketType,
@@ -28,7 +31,11 @@ import {
 } from '#src/shared/types'
 
 const registryMock = vi.hoisted(() => {
-  return { providerFor: vi.fn() }
+  return { disposeAll: vi.fn(), disposeDownloadable: vi.fn(), providerFor: vi.fn() }
+})
+
+const settingsMock = vi.hoisted(() => {
+  return { get: vi.fn((): { voiceIdleUnloadMinutes: number } => ({ voiceIdleUnloadMinutes: 10 })) }
 })
 
 const historyMock = vi.hoisted(() => {
@@ -67,6 +74,10 @@ vi.mock('#src/main/lib/selection', () => {
 
 vi.mock('#src/main/lib/tts/provider-registry', () => {
   return { ttsProviderRegistrySingleton: () => registryMock }
+})
+
+vi.mock('#src/main/dal/settings-dal', () => {
+  return { settingsDalSingleton: () => settingsMock }
 })
 
 vi.mock('#src/main/dal/history-dal', () => {
@@ -182,6 +193,7 @@ const createSettings = (
       strippedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
     },
     theme: 'system',
+    voiceIdleUnloadMinutes: 10,
   }
 }
 
@@ -1071,5 +1083,249 @@ describe('TtsService.previewVoice', () => {
     expect(statesOf(statuses)).toEqual([TtsState.IDLE, TtsState.SYNTHESIZING, TtsState.IDLE])
 
     void previewing
+  })
+})
+
+const IDLE_MS = 10 * 60 * 1000
+
+const useIdleMinutes = (minutes: number): void => {
+  settingsMock.get.mockReturnValue({ voiceIdleUnloadMinutes: minutes })
+}
+
+describe('TtsService idle unload', () => {
+  let provider: FakeProvider
+
+  let service: TtsServiceInstance
+
+  let startedRunId: number | undefined
+
+  const finishPlayback = (): void => {
+    if (startedRunId !== undefined) {
+      service.playbackEnded({ runId: startedRunId })
+    }
+  }
+
+  const speak = async (): Promise<void> => {
+    const speaking = service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true, text: 'Hello.' })
+    await vi.advanceTimersByTimeAsync(1)
+    await speaking
+  }
+
+  const speakToEnd = async (): Promise<void> => {
+    await speak()
+    finishPlayback()
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useIdleMinutes(10)
+    provider = createProvider({ hasDownloadableVoices: true, provider: TtsProvider.PIPER })
+    registryMock.providerFor.mockImplementation(() => {
+      return provider
+    })
+    service = new TtsService()
+    service.markPlayerReady()
+    startedRunId = undefined
+    service.events.on('audioStart', ({ runId }: { runId: number }) => {
+      startedRunId = runId
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps the voices loaded while a long reading still plays, and counts from the end of its playback', async () => {
+    provider.synthesize.mockImplementation(({ onChunk }: { onChunk: (chunk: Buffer) => void }) => {
+      onChunk(Buffer.alloc(10))
+
+      return Promise.resolve()
+    })
+    await speak()
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 2)
+    expect(service.getStatus().state).toBe(TtsState.READING)
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+
+    finishPlayback()
+    await vi.advanceTimersByTimeAsync(IDLE_MS - 1000)
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('unloads the downloadable voices once the idle time passed after a reading', async () => {
+    await speakToEnd()
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS - 1000)
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+    expect(registryMock.disposeAll).not.toHaveBeenCalled()
+  })
+
+  it('restarts the countdown on every reading', async () => {
+    await speakToEnd()
+    await vi.advanceTimersByTimeAsync(IDLE_MS - 1000)
+    await speakToEnd()
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS - 1000)
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('never unloads while a reading is active, and counts again from its failure', async () => {
+    let failSynthesis: (error: Error) => void = () => undefined
+    provider.synthesize.mockReturnValue(
+      new Promise<void>((_resolve, reject) => {
+        failSynthesis = reject
+      }),
+    )
+    await speakToEnd()
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 3)
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+
+    failSynthesis(new Error('boom'))
+    await vi.advanceTimersByTimeAsync(IDLE_MS)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts from Stop', async () => {
+    provider.synthesize.mockReturnValue(new Promise<void>(() => undefined))
+    await speakToEnd()
+
+    await service.stop()
+    await vi.advanceTimersByTimeAsync(IDLE_MS)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts from the end of a prewarm, so an unused voice is unloaded too', async () => {
+    await service.prewarmVoice({ voice: 'PIPER/en_US-lessac-medium' })
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('never unloads while a prewarm is running', async () => {
+    let finishPrewarm: () => void = () => undefined
+    provider.ensureReadyForVoice.mockReturnValue(
+      new Promise((resolve) => {
+        finishPrewarm = (): void => {
+          resolve({ sampleRate: 22050 })
+        }
+      }),
+    )
+    await service.stop()
+    const prewarming = service.prewarmVoice({ voice: 'PIPER/en_US-lessac-medium' })
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 2)
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+
+    finishPrewarm()
+    await prewarming
+    await vi.advanceTimersByTimeAsync(IDLE_MS)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('never unloads while the setting is 0', async () => {
+    useIdleMinutes(0)
+    await speakToEnd()
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 100)
+
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+  })
+
+  it('does not postpone the unload when the settings change but the minutes do not', async () => {
+    await speakToEnd()
+    await vi.advanceTimersByTimeAsync(IDLE_MS - 1000)
+
+    service.syncIdleUnloadSetting()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts with the new minutes once they change', async () => {
+    await speakToEnd()
+
+    useIdleMinutes(30)
+    service.syncIdleUnloadSetting()
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 3 - 1000)
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(registryMock.disposeDownloadable).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops the countdown on dispose and does not start it again', async () => {
+    await speakToEnd()
+
+    service.dispose()
+    await service.stop()
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 2)
+
+    expect(registryMock.disposeDownloadable).not.toHaveBeenCalled()
+  })
+})
+
+describe('TtsService audio frames', () => {
+  const streamChunks = async (lengths: number[]): Promise<{ sent: Buffer[]; source: Buffer }> => {
+    const source = Buffer.from(
+      Array.from(
+        {
+          length: lengths.reduce((total, length) => {
+            return total + length
+          }, 0),
+        },
+        (_value, index) => {
+          return index % 251
+        },
+      ),
+    )
+    const provider = createProvider({
+      synthesize: vi.fn((params: SynthesizeParams): Promise<void> => {
+        lengths.reduce((offset, length) => {
+          params.onChunk(source.subarray(offset, offset + length))
+
+          return offset + length
+        }, 0)
+
+        return Promise.resolve()
+      }),
+    })
+    registryMock.providerFor.mockReturnValue(provider)
+    const service = new TtsService()
+    service.markPlayerReady()
+    const audio = recordAudioEvents(service)
+
+    await service.speak({ lang: 'en', settings: createSettings(), shouldSkipHistory: true, text: 'Hello.' })
+
+    return { sent: audio.chunks, source }
+  }
+
+  it.each([
+    { expected: [16384, 16384, 8192, 100], lengths: [41060] },
+    { expected: [8192, 4096, 1], lengths: [10000, 2289] },
+    { expected: [4096, 904], lengths: [1000, 4000] },
+    { expected: [4095], lengths: [4095] },
+  ])('sends $lengths as frames of $expected bytes without changing them', async ({ expected, lengths }) => {
+    const { sent, source } = await streamChunks(lengths)
+
+    expect(
+      sent.map((frame) => {
+        return frame.length
+      }),
+    ).toEqual(expected)
+    expect(Buffer.concat(sent).equals(source)).toBe(true)
   })
 })

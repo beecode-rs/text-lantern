@@ -1,12 +1,13 @@
 import { RefreshCw, RotateCcw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api } from '#src/renderer/src/api'
 import { ConfirmDialog } from '#src/renderer/src/component/ui/confirm-dialog'
 import { Row } from '#src/renderer/src/component/ui/row'
 import { SettingsGroup } from '#src/renderer/src/component/ui/settings-group'
+import { LatestProbe } from '#src/renderer/src/lib/latest-probe'
 import { platformSingleton } from '#src/renderer/src/lib/platform'
-import { MacPermission, type MacPermissionResetResult } from '#src/shared/types'
+import { MacPermission, type MacPermissionReport, type MacPermissionResetResult } from '#src/shared/types'
 
 type PermissionStatus = 'checking' | 'granted' | 'missing'
 
@@ -14,6 +15,8 @@ interface ResetOutcome {
   message: string
   success: boolean
 }
+
+const AUTOMATIC_PROBE_MIN_GAP_MS = 1500
 
 const ALL_PERMISSIONS = [MacPermission.ACCESSIBILITY, MacPermission.AUTOMATION]
 
@@ -35,20 +38,27 @@ export function GeneralTabPermissions(): React.JSX.Element {
   const [isResetting, setIsResetting] = useState(false)
   const [resetOutcome, setResetOutcome] = useState<ResetOutcome | null>(null)
   const [isDevBuild, setIsDevBuild] = useState(false)
+  const probeRef = useRef<LatestProbe<MacPermissionReport> | null>(null)
+  probeRef.current ??= new LatestProbe<MacPermissionReport>({
+    apply: applyPermissionReport,
+    minGapMs: AUTOMATIC_PROBE_MIN_GAP_MS,
+    probe: probePermissions,
+  })
+  const probe = probeRef.current
 
   useEffect(() => {
     if (!isMac) {
       return
     }
-    void checkPermissions()
+    void probe.runIfDue()
     // Re-check when the user returns from System Settings, so a freshly granted
     // permission flips to green without clicking "Check again".
     const onFocus = (): void => {
-      void checkPermissions()
+      void probe.runIfDue()
     }
     const onVisibilityChange = (): void => {
       if (document.visibilityState === 'visible') {
-        void checkPermissions()
+        void probe.runIfDue()
       }
     }
     window.addEventListener('focus', onFocus)
@@ -87,7 +97,7 @@ export function GeneralTabPermissions(): React.JSX.Element {
             <button
               type="button"
               onClick={() => {
-                void checkPermissions()
+                void probe.runNow()
               }}
               aria-label="Check permissions again"
               className={buttonClassName}
@@ -134,12 +144,17 @@ export function GeneralTabPermissions(): React.JSX.Element {
     </>
   )
 
-  async function checkPermissions(): Promise<void> {
+  function probePermissions(): Promise<MacPermissionReport> {
     setStatuses({
       [MacPermission.ACCESSIBILITY]: 'checking',
       [MacPermission.AUTOMATION]: 'checking',
     })
-    const { isDevBuild: isDev, missingMacPermissions: missing } = await api.checkMacPermissions()
+
+    return api.checkMacPermissions()
+  }
+
+  function applyPermissionReport(report: MacPermissionReport): void {
+    const { isDevBuild: isDev, missingMacPermissions: missing } = report
     setIsDevBuild(isDev)
     setStatuses({
       [MacPermission.ACCESSIBILITY]: missing.includes(MacPermission.ACCESSIBILITY) ? 'missing' : 'granted',
@@ -157,7 +172,7 @@ export function GeneralTabPermissions(): React.JSX.Element {
       success: result.success,
     })
     if (result.success) {
-      await checkPermissions()
+      await probe.runNow()
     }
   }
 }

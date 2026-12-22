@@ -67,7 +67,7 @@ The titles link to each feature's section in [resource/docs/features.md](resourc
   macOS, the same ones Speak Selection (Option+Esc) uses, after the usual
   text cleaning. Limit them to the languages you care about and play a
   sample of each voice. Your macOS system voice is marked and keeps its rate.
-- **Speech settings**: reading-speed multiplier and loading bleep.
+- **Speech settings**: reading-speed multiplier, loading bleep, and how long Piper and Kokoro voices stay loaded.
 - **Rich text**: when the copied selection carries rich text (HTML), as it
   does from a browser, headings, paragraphs and list items are read as
   separate units instead of one run-on sentence.

@@ -83,6 +83,7 @@ export class MainWindowLifeCycle extends LifeCycle {
       app.quit()
     })
 
+    this._attachVisibilityBroadcast({ win })
     this._attachDevDiagnostics({ win })
     this._showDevWindowTitle({ win })
 
@@ -95,6 +96,27 @@ export class MainWindowLifeCycle extends LifeCycle {
     this._loadRenderer({ win })
 
     return win
+  }
+
+  protected _attachVisibilityBroadcast(params: { win: BrowserWindow }): void {
+    const { win } = params
+    win.on('show', () => {
+      this._sendVisibility({ isVisible: true, win })
+    })
+    win.on('restore', () => {
+      this._sendVisibility({ isVisible: true, win })
+    })
+    win.on('hide', () => {
+      this._sendVisibility({ isVisible: false, win })
+    })
+    win.on('minimize', () => {
+      this._sendVisibility({ isVisible: false, win })
+    })
+  }
+
+  protected _sendVisibility(params: { isVisible: boolean; win: BrowserWindow }): void {
+    const { isVisible, win } = params
+    win.webContents.send('window:visibilityChanged', isVisible)
   }
 
   protected _attachDevDiagnostics(params: { win: BrowserWindow }): void {

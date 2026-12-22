@@ -9,6 +9,7 @@ import { pipeline } from 'node:stream/promises'
 
 import { constant } from '#src/main/util/constants'
 import { logger } from '#src/main/util/logger'
+import { ThrottleUtil } from '#src/main/util/throttle-util'
 import {
   type UpdateAsset,
   type UpdateCheckError,
@@ -61,6 +62,8 @@ export class UpdateService {
 
   protected readonly _listeners = new Set<(status: UpdateStatus) => void>()
 
+  protected _lastSuccessfulCheckAtMs: number | null = null
+
   protected _downloadStatus: UpdateDownloadProgress = {
     receivedBytes: 0,
     state: 'idle',
@@ -80,6 +83,7 @@ export class UpdateService {
     this._setStatus({ ...this._status, error: null, state: 'checking' })
     try {
       const release = await this._fetchLatestRelease()
+      this._lastSuccessfulCheckAtMs = Date.now()
       this._setStatus(this._toUpdateStatus({ release }))
     } catch (error) {
       const failure = this._toFailure({ error })
@@ -93,6 +97,23 @@ export class UpdateService {
     }
 
     return this._status
+  }
+
+  async checkIfStale(): Promise<void> {
+    if (
+      this._status.state === 'checking' ||
+      this._toBusyStatusMessage({ state: this._downloadStatus.state }) !== null
+    ) {
+      return
+    }
+    if (!this._isLastCheckStale()) {
+      return
+    }
+    const statusBeforeCheck = this._status
+    const { state } = await this.checkNow()
+    if (state === 'error') {
+      this._setStatus(statusBeforeCheck)
+    }
   }
 
   async downloadLatest(): Promise<UpdateDownloadResult> {
@@ -152,13 +173,14 @@ export class UpdateService {
     app.exit(0)
   }
 
-  protected _addReceivedBytes(params: { bytes: number }): void {
-    const { bytes } = params
+  protected _addReceivedBytes(params: { bytes: number; throttle: ThrottleUtil<UpdateDownloadProgress> }): void {
+    const { bytes, throttle } = params
 
-    this._setDownloadStatus({
+    this._downloadStatus = {
       ...this._downloadStatus,
       receivedBytes: this._downloadStatus.receivedBytes + bytes,
-    })
+    }
+    throttle.push(this._downloadStatus)
   }
 
   protected async _downloadAsset(params: { asset: UpdateAsset }): Promise<UpdateDownloadResult> {
@@ -184,7 +206,17 @@ export class UpdateService {
         ...this._downloadStatus,
         totalBytes: this._toContentLength({ response }),
       })
-      await pipeline(this._toProgressReadable({ response }), createWriteStream(partialFilePath))
+      const progressThrottle = new ThrottleUtil<UpdateDownloadProgress>({
+        intervalMs: constant().download.progressIntervalMs,
+        onEmit: (progress) => {
+          this._notifyDownloadListeners(progress)
+        },
+      })
+      await pipeline(
+        this._toProgressReadable({ response, throttle: progressThrottle }),
+        createWriteStream(partialFilePath),
+      )
+      progressThrottle.flush()
       await rename(partialFilePath, filePath)
       await this._installDownloadedUpdate({ appImagePath, filePath, installType: this._toInstallType() })
 
@@ -282,6 +314,14 @@ export class UpdateService {
     }
   }
 
+  protected _isLastCheckStale(): boolean {
+    if (this._lastSuccessfulCheckAtMs === null) {
+      return true
+    }
+
+    return Date.now() - this._lastSuccessfulCheckAtMs >= constant().update.staleAfterMs
+  }
+
   protected _isTimeoutError(params: { error: unknown }): boolean {
     const { error } = params
 
@@ -298,6 +338,12 @@ export class UpdateService {
     } catch {
       return false
     }
+  }
+
+  protected _notifyDownloadListeners(progress: UpdateDownloadProgress): void {
+    this._downloadListeners.forEach((cb) => {
+      cb(progress)
+    })
   }
 
   protected _runCommand(params: {
@@ -328,9 +374,7 @@ export class UpdateService {
 
   protected _setDownloadStatus(progress: UpdateDownloadProgress): void {
     this._downloadStatus = progress
-    this._downloadListeners.forEach((cb) => {
-      cb(progress)
-    })
+    this._notifyDownloadListeners(progress)
   }
 
   protected _setStatus(status: UpdateStatus): void {
@@ -502,8 +546,11 @@ export class UpdateService {
     return resetAt
   }
 
-  protected _toProgressReadable(params: { response: Response }): Readable {
-    const { response } = params
+  protected _toProgressReadable(params: {
+    response: Response
+    throttle: ThrottleUtil<UpdateDownloadProgress>
+  }): Readable {
+    const { response, throttle } = params
 
     if (response.body === null) {
       throw new Error('Update download returned no content')
@@ -512,7 +559,7 @@ export class UpdateService {
     const readable = Readable.fromWeb(response.body)
 
     readable.on('data', (chunk: Buffer) => {
-      this._addReceivedBytes({ bytes: chunk.length })
+      this._addReceivedBytes({ bytes: chunk.length, throttle })
     })
 
     return readable

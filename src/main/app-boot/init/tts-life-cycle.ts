@@ -1,4 +1,5 @@
 import { LifeCycle } from '@beecode/msh-app-boot'
+import { powerMonitor } from 'electron'
 
 import { ttsServiceSingleton } from '#src/main/business/service/tts-service'
 import { settingsDalSingleton } from '#src/main/dal/settings-dal'
@@ -10,6 +11,8 @@ import { voiceIdParser } from '#src/shared/voice/voice-id'
 
 export class TtsLifeCycle extends LifeCycle {
   protected _reflectReadingState: ((status: TtsStatus) => void) | null = null
+
+  protected _unsubscribeSettings: (() => void) | undefined
 
   constructor() {
     super({ name: 'TTS service' })
@@ -24,10 +27,11 @@ export class TtsLifeCycle extends LifeCycle {
       )
     }
     ttsServiceSingleton().events.on('status', this._reflectReadingState)
-    void macOsSpeechSingleton().loadVoices()
-    void this._prewarmBoundProviders().catch((error: unknown) => {
-      logger().warn('tts prewarm failed:', error)
+    this._unsubscribeSettings = settingsDalSingleton().onChange(() => {
+      ttsServiceSingleton().syncIdleUnloadSetting()
     })
+    void macOsSpeechSingleton().loadVoices()
+    this._prewarmUnlessOnBattery()
 
     return Promise.resolve()
   }
@@ -37,9 +41,20 @@ export class TtsLifeCycle extends LifeCycle {
       ttsServiceSingleton().events.off('status', this._reflectReadingState)
       this._reflectReadingState = null
     }
+    this._unsubscribeSettings?.()
+    this._unsubscribeSettings = undefined
     ttsServiceSingleton().dispose()
 
     return Promise.resolve()
+  }
+
+  protected _prewarmUnlessOnBattery(): void {
+    if (powerMonitor.isOnBatteryPower()) {
+      return
+    }
+    void this._prewarmBoundProviders().catch((error: unknown) => {
+      logger().warn('tts prewarm failed:', error)
+    })
   }
 
   protected _firstVoicePerProvider(): string[] {

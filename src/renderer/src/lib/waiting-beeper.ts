@@ -1,3 +1,5 @@
+import { AudioIdleSuspender } from '#src/renderer/src/lib/audio-idle-suspender'
+
 const BLEEP_INTERVAL_MS = 1200
 const BLEEP_DURATION_MS = 500
 const BLEEP_ATTACK_MS = 70
@@ -13,6 +15,7 @@ const BLEEP_LAYERS: { frequencyFactor: number; gain: number }[] = [
 
 export class WaitingBeeper {
   protected _ctx: AudioContext | null = null
+  protected readonly _idleSuspender = new AudioIdleSuspender()
   protected _delayTimer: ReturnType<typeof setTimeout> | null = null
   protected _intervalTimer: ReturnType<typeof setInterval> | null = null
   protected _isWaiting = false
@@ -23,6 +26,7 @@ export class WaitingBeeper {
       return
     }
     this._isWaiting = true
+    this._idleSuspender.cancel()
     this._delayTimer = setTimeout(() => {
       this._startBeeping()
     }, delayMs)
@@ -31,15 +35,16 @@ export class WaitingBeeper {
   stop(): void {
     this._isWaiting = false
     this._clearTimers()
+    this._scheduleSuspend()
   }
 
   preview(): void {
-    const ctx = this._ensureContext()
-    void ctx.resume()
+    const ctx = this._resumeContext()
     const firstAt = ctx.currentTime + 0.05
     Array.from({ length: PREVIEW_BLEEP_COUNT }, (_unused, index) => {
       this._scheduleBeep({ atSec: firstAt + (index * BLEEP_INTERVAL_MS) / 1000, ctx })
     })
+    this._scheduleSuspend()
   }
 
   protected _startBeeping(): void {
@@ -50,9 +55,23 @@ export class WaitingBeeper {
   }
 
   protected _beepOnce(): void {
+    const ctx = this._resumeContext()
+    this._scheduleBeep({ atSec: ctx.currentTime, ctx })
+  }
+
+  protected _resumeContext(): AudioContext {
+    this._idleSuspender.cancel()
     const ctx = this._ensureContext()
     void ctx.resume()
-    this._scheduleBeep({ atSec: ctx.currentTime, ctx })
+
+    return ctx
+  }
+
+  protected _scheduleSuspend(): void {
+    if (!this._ctx) {
+      return
+    }
+    this._idleSuspender.schedule(this._ctx)
   }
 
   protected _scheduleBeep(params: { atSec: number; ctx: AudioContext }): void {

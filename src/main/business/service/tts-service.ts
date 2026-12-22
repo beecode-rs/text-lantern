@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 
 import { utteranceUseCase } from '#src/main/business/use-case/utterance-use-case'
 import { historyDalSingleton } from '#src/main/dal/history-dal'
+import { settingsDalSingleton } from '#src/main/dal/settings-dal'
 import { Selection, SelectionPermissionError } from '#src/main/lib/selection'
 import { ttsProviderRegistrySingleton } from '#src/main/lib/tts/provider-registry'
 import { type TtsProviderAdapter } from '#src/main/lib/tts/tts-provider'
@@ -17,6 +18,7 @@ import {
   type TtsStatus,
 } from '#src/shared/types'
 import { voiceIdParser } from '#src/shared/voice/voice-id'
+import { voiceIdleUnloadUtil } from '#src/shared/voice/voice-idle-unload-util'
 
 type TtsInput = { rawText: string; selectionError: TtsStatus | undefined }
 
@@ -27,7 +29,15 @@ export class TtsService {
 
   protected _active: object | null = null
 
+  protected _activePrewarmCount = 0
+
   protected _activeProvider: TtsProviderAdapter | null = null
+
+  protected _idleUnloadMinutes: number | undefined
+
+  protected _idleUnloadTimer: NodeJS.Timeout | undefined
+
+  protected _isDisposed = false
 
   protected _isPlayerReady = false
 
@@ -45,15 +55,16 @@ export class TtsService {
   }
 
   async prewarmVoice(params: { voice: string }): Promise<void> {
+    const { voice } = params
     try {
-      if (!params.voice) {
+      if (!voice) {
         return
       }
-      const provider = this._providerForVoice({ voice: params.voice })
-      if (!provider.hasDownloadableVoices || !provider.hasVoiceModelFiles({ voice: params.voice })) {
+      const provider = this._providerForVoice({ voice })
+      if (!provider.hasDownloadableVoices || !provider.hasVoiceModelFiles({ voice })) {
         return
       }
-      await provider.ensureReadyForVoice({ voice: params.voice })
+      await this._loadPrewarmedVoice({ provider, voice })
     } catch {
       return
     }
@@ -137,6 +148,7 @@ export class TtsService {
     this._activeProvider = null
     this.events.emit('stopPlayback')
     this._emitIdle()
+    this._restartIdleUnload()
 
     return Promise.resolve(generation)
   }
@@ -154,6 +166,11 @@ export class TtsService {
       return
     }
     this._emitIdle()
+    this._restartIdleUnload()
+  }
+
+  silencePlayback(): void {
+    this.events.emit('stopPlayback')
   }
 
   isReading(): boolean {
@@ -164,8 +181,51 @@ export class TtsService {
     return this._lastStatus
   }
 
+  syncIdleUnloadSetting(): void {
+    if (settingsDalSingleton().get().voiceIdleUnloadMinutes === this._idleUnloadMinutes) {
+      return
+    }
+    this._restartIdleUnload()
+  }
+
   dispose(): void {
+    this._isDisposed = true
+    clearTimeout(this._idleUnloadTimer)
     ttsProviderRegistrySingleton().disposeAll()
+  }
+
+  protected async _loadPrewarmedVoice(params: { provider: TtsProviderAdapter; voice: string }): Promise<void> {
+    const { provider, voice } = params
+    this._activePrewarmCount += 1
+    try {
+      await provider.ensureReadyForVoice({ voice })
+    } finally {
+      this._activePrewarmCount -= 1
+      this._restartIdleUnload()
+    }
+  }
+
+  protected _restartIdleUnload(): void {
+    clearTimeout(this._idleUnloadTimer)
+    const minutes = settingsDalSingleton().get().voiceIdleUnloadMinutes
+    this._idleUnloadMinutes = minutes
+    if (this._isDisposed || minutes === voiceIdleUnloadUtil.neverMinutes) {
+      return
+    }
+    this._idleUnloadTimer = setTimeout(
+      () => {
+        this._unloadIdleVoices()
+      },
+      minutes * 60 * 1000,
+    )
+    this._idleUnloadTimer.unref()
+  }
+
+  protected _unloadIdleVoices(): void {
+    if (this._active !== null || this._activePrewarmCount > 0 || this._lastStatus.state === TtsState.READING) {
+      return
+    }
+    ttsProviderRegistrySingleton().disposeDownloadable()
   }
 
   protected _cancelProvider(params: {
@@ -329,6 +389,7 @@ export class TtsService {
       if (this._active === token) {
         this._active = null
         this._emitTtsStatus({ error: this._errorMessage(error), state: TtsState.ERROR })
+        this._restartIdleUnload()
       }
     }
   }
@@ -415,14 +476,15 @@ export class TtsService {
   }
 
   protected _emitFrames(remainder: Buffer): Buffer {
-    if (remainder.length < constant().tts.audioFrameBytes) {
+    const { audioFrameBytes, maxAudioFrameBytes } = constant().tts
+    if (remainder.length < audioFrameBytes) {
       return remainder
     }
-    const frame = remainder.subarray(0, constant().tts.audioFrameBytes)
-    const rest = remainder.subarray(constant().tts.audioFrameBytes)
-    this.events.emit('audioChunk', Buffer.from(frame))
+    const wholeFramesBytes = remainder.length - (remainder.length % audioFrameBytes)
+    const frameBytes = Math.min(wholeFramesBytes, maxAudioFrameBytes)
+    this.events.emit('audioChunk', Buffer.from(remainder.subarray(0, frameBytes)))
 
-    return this._emitFrames(rest)
+    return this._emitFrames(remainder.subarray(frameBytes))
   }
 
   protected _voicePreviewText(params: { voiceName: string }): string {
@@ -477,6 +539,7 @@ export class TtsService {
     } finally {
       if (this._active === params.token) {
         this._active = null
+        this._restartIdleUnload()
       }
     }
   }

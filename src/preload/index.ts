@@ -54,6 +54,9 @@ const api: TtsApi = {
   isEngineInstalled: () => {
     return ipcRenderer.invoke('models:engineInstalled')
   },
+  isWindowVisible: () => {
+    return ipcRenderer.invoke('window:isVisible')
+  },
   listVoices: () => {
     return ipcRenderer.invoke('models:list')
   },
@@ -76,6 +79,8 @@ const api: TtsApi = {
   onTtsStatus: channelSubscriber.createForChannel({ channel: 'tts:status' }),
 
   onUpdateChanged: channelSubscriber.createForChannel({ channel: 'update:changed' }),
+
+  onWindowVisibilityChanged: channelSubscriber.createForChannel({ channel: 'window:visibilityChanged' }),
 
   openMacSettingsPane: (pane) => {
     return ipcRenderer.invoke('permissions:openMacSettingsPane', pane)

@@ -704,6 +704,35 @@ describe('MacOsSpeech.synthesize', () => {
     await speech.cancel()
   })
 
+  it('polls quickly until a full audio frame has been read, then at the slower interval', async () => {
+    const { audioFrameBytes } = constant().tts
+    const { filePollIntervalMs, firstAudioFilePollIntervalMs } = constant().macOsSpeech
+    const run = await startSynthesizing({ speech })
+    fs.writeFileSync(run.filePath, createSayWavHeader())
+    await vi.advanceTimersByTimeAsync(firstAudioFilePollIntervalMs)
+
+    fs.appendFileSync(run.filePath, Buffer.alloc(audioFrameBytes - 1, 1))
+    await vi.advanceTimersByTimeAsync(firstAudioFilePollIntervalMs)
+
+    expect(run.onChunk).toHaveBeenCalledTimes(1)
+
+    fs.appendFileSync(run.filePath, Buffer.alloc(1, 2))
+    await vi.advanceTimersByTimeAsync(firstAudioFilePollIntervalMs)
+
+    expect(run.onChunk).toHaveBeenCalledTimes(2)
+
+    fs.appendFileSync(run.filePath, Buffer.alloc(64, 3))
+    await vi.advanceTimersByTimeAsync(filePollIntervalMs - 1)
+
+    expect(run.onChunk).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(run.onChunk).toHaveBeenCalledTimes(3)
+
+    await speech.cancel()
+  })
+
   it('delivers the audio say wrote after the last poll before it resolves', async () => {
     const run = await startSynthesizing({ speech })
     const lastAudio = Buffer.alloc(5000, 4)

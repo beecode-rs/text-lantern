@@ -1,0 +1,55 @@
+subject: settingsChangeUtil
+module: ./settings-change-util.ts
+subjectType: function
+methods:
+  toShortcutSnapshot:
+    terms:
+      - params: [{ autoShortcut: '', languageBindings: [], stopShortcut: '' }]
+        result: '["","",[]]'
+      - params:
+          [
+            {
+              autoShortcut: 'A',
+              languageBindings: [{ id: '1', langCode: 'en', shortcut: 'E', voice: 'v1' }],
+              stopShortcut: 'S',
+            },
+          ]
+        result: '["A","S",[["en","E"]]]'
+      - params:
+          [
+            {
+              autoShortcut: 'A',
+              languageBindings: [{ id: '2', langCode: 'en', shortcut: 'E', voice: 'v2', rateOverride: 2 }],
+              stopShortcut: 'S',
+              rate: 3,
+            },
+          ]
+        result: '["A","S",[["en","E"]]]'
+      - params:
+          [
+            {
+              autoShortcut: 'A',
+              languageBindings: [{ langCode: 'sr', shortcut: 'R' }, { langCode: 'en', shortcut: 'E' }],
+              stopShortcut: 'S',
+            },
+          ]
+        result: '["A","S",[["sr","R"],["en","E"]]]'
+      - params:
+          [
+            {
+              autoShortcut: 'A',
+              languageBindings: [{ langCode: 'en', shortcut: 'E' }, { langCode: 'sr', shortcut: 'R' }],
+              stopShortcut: 'S',
+            },
+          ]
+        result: '["A","S",[["en","E"],["sr","R"]]]'
+  toTrayMenuSnapshot:
+    terms:
+      - params: [{ languageBindings: [] }]
+        result: '[]'
+      - params: [{ languageBindings: [{ id: '1', langCode: 'en', shortcut: 'E', voice: 'v1' }] }]
+        result: '[["en","v1"]]'
+      - params: [{ languageBindings: [{ id: '2', langCode: 'en', shortcut: 'X', voice: 'v1' }] }]
+        result: '[["en","v1"]]'
+      - params: [{ languageBindings: [{ langCode: 'sr', voice: 'v2' }, { langCode: 'en', voice: 'v1' }] }]
+        result: '[["sr","v2"],["en","v1"]]'

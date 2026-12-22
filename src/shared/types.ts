@@ -28,6 +28,7 @@ export interface Settings {
   macOsVoiceLanguages?: string[]
   schemaVersion: number
   textPreprocessing: TextPreprocessing
+  voiceIdleUnloadMinutes: number
 }
 
 export enum TtsProvider {
@@ -240,6 +241,8 @@ export interface TtsApi {
 
   reregisterShortcuts(): Promise<boolean>
   showSettings(): Promise<void>
+  isWindowVisible(): Promise<boolean>
+  onWindowVisibilityChanged(cb: (isVisible: boolean) => void): () => void
   openMacSettingsPane(pane: MacPermission): Promise<boolean>
   checkMacPermissions(): Promise<MacPermissionReport>
   resetMacPermissions(): Promise<MacPermissionResetResult>

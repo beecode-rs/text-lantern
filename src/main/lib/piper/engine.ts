@@ -6,6 +6,8 @@ import path from 'node:path'
 
 import { constant } from '#src/main/util/constants'
 import { pathUtil } from '#src/main/util/path-util'
+import { streamUtil } from '#src/main/util/stream-util'
+import { ThrottleUtil } from '#src/main/util/throttle-util'
 import { languageCatalogSingleton } from '#src/shared/language/language-catalog'
 import { type RemoteVoice, TtsProvider } from '#src/shared/types'
 import { voiceUrlParser } from '#src/shared/voice/voice-url'
@@ -345,13 +347,28 @@ export class PiperEngine {
     streamSettled.catch(() => {
       return undefined
     })
+    const progressThrottle = new ThrottleUtil<number>({
+      intervalMs: constant().download.progressIntervalMs,
+      onEmit: params.onProgress,
+    })
     try {
-      await this._pumpDownloadChunks({ onProgress: params.onProgress, out, reader, total })
+      await this._pumpDownloadChunks({
+        onProgress: (progress) => {
+          progressThrottle.push(progress)
+        },
+        out,
+        reader,
+        receivedBytes: 0,
+        total,
+      })
       out.end()
       await streamSettled
+      progressThrottle.flush()
     } catch (err) {
       this._bestEffort(() => {
-        void reader.cancel()
+        void reader.cancel().catch(() => {
+          return undefined
+        })
 
         return undefined
       })
@@ -369,18 +386,21 @@ export class PiperEngine {
     onProgress: (progress: number) => void
     out: fs.WriteStream
     reader: ReadableStreamDefaultReader<Uint8Array>
+    receivedBytes: number
     total: number
   }): Promise<void> {
-    const { done, value } = await params.reader.read()
+    const { onProgress, out, reader, receivedBytes, total } = params
+    const { done, value } = await reader.read()
     if (done) {
       return Promise.resolve()
     }
-    params.out.write(Buffer.from(value))
-    if (params.total > 0) {
-      params.onProgress(params.out.bytesWritten / params.total)
+    await streamUtil.writeWithBackpressure({ chunk: Buffer.from(value), stream: out })
+    const nextReceivedBytes = receivedBytes + value.byteLength
+    if (total > 0) {
+      onProgress(Math.min(nextReceivedBytes / total, 1))
     }
 
-    return this._pumpDownloadChunks(params)
+    return this._pumpDownloadChunks({ onProgress, out, reader, receivedBytes: nextReceivedBytes, total })
   }
 
   protected async _ensurePythonVersionMeetsMinimum(params: { onLog: (line: string) => void }): Promise<boolean> {

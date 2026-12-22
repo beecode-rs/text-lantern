@@ -67,6 +67,7 @@ export const constant = singletonPattern(() => {
       strippedBracketTypes: [BracketType.ROUND, BracketType.SQUARE, BracketType.CURLY],
     },
     theme: 'system',
+    voiceIdleUnloadMinutes: 10,
   }
 
   return objectUtil.deepFreeze({
@@ -74,6 +75,9 @@ export const constant = singletonPattern(() => {
       appIdentifier: packageJson.name,
       currentSchemaVersion: 2,
       defaultFileName: 'text-lantern-config.json',
+    },
+    download: {
+      progressIntervalMs: 150,
     },
     history: {
       defaultEntryLimit: defaultHistoryEntryLimit,
@@ -97,7 +101,8 @@ export const constant = singletonPattern(() => {
       defaultsCommandPath: '/usr/bin/defaults',
       embeddedCommandNeutralizedOpenTag: '[ [',
       embeddedCommandOpenTag: '[[',
-      filePollIntervalMs: 10,
+      filePollIntervalMs: 40,
+      firstAudioFilePollIntervalMs: 10,
       languageCodeAliases: macOsLanguageCodeAliases,
       listVoicesArgs: ['-v', '?'],
       maxHeaderBytes: 16384,
@@ -164,10 +169,13 @@ export const constant = singletonPattern(() => {
     },
     tts: {
       audioFrameBytes: 4096,
+      maxAudioFrameBytes: 16384,
     },
     update: {
       checkTimeoutMs: 10000,
       latestReleaseApiUrl: 'https://api.github.com/repos/beecode-rs/text-lantern/releases/latest',
+      resumeCheckDelayMs: 15000,
+      staleAfterMs: 24 * 60 * 60 * 1000,
     },
   })
 })
