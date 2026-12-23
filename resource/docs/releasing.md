@@ -17,6 +17,21 @@ and Windows installers — failing if the tag does not match the package version
 auto-generated notes. The workflow can also be run manually ("Run workflow")
 as a dry run that builds everything without creating a release.
 
+## macOS build runner
+
+The macOS job runs on the organization's self-hosted Mac (label `beecode-mac`),
+shared by the `beecode-rs` apps. Start it before releasing and stop it with
+`Ctrl+C` once the runs finish:
+
+```bash
+cd ~/actions-runner && ./run.sh
+```
+
+It runs one job at a time. While it is offline the job stays queued (GitHub
+cancels it after 24 hours). To build without the Mac, run the workflow manually
+and pick a hosted label in the `mac_runner` input; tag pushes always use
+`beecode-mac`.
+
 ## Artifacts per platform
 
 | Platform | Artifact | Built by |
